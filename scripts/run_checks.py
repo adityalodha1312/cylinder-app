@@ -76,8 +76,8 @@ def main():
         ('MSG-PROTECTED', lambda: (
             all([
                 check_file_contains('app.py', r'Tank tables not installed'),
-                check_file_contains('templates/tank_entry.html', r'No tanks set up yet'),
-                check_file_contains('templates/tank_entry.html', r'Manage tanks'),
+                check_file_contains('templates/_tank_entry_panel.html', r'No tanks set up yet'),
+                check_file_contains('templates/_tank_entry_panel.html', r'Manage tanks'),
                 check_file_contains('services/tank_level_service.py', r'Net decrease in period'),
                 check_file_contains('services/tank_level_service.py', r'Net increase in period'),
                 check_file_contains('services/tank_level_service.py', r'below chart range'),

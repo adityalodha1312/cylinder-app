@@ -1,30 +1,28 @@
 {% extends "admin_base.html" %}
 
-{% block title %}Tanks — Reports & Setup{% endblock %}
+{% block title %}Tanks — Daily Entry, Reports & Setup{% endblock %}
 
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  .tk-wrap { max-width: 1200px; margin: 0 auto; overflow-x: hidden; }
+  .tk-wrap { max-width: 1200px; margin: 0 auto; overflow-x: clip; }
   .tk-header {
     display: flex; align-items: center; justify-content: space-between;
     flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
   }
   .tk-title { font-size: 20px; font-weight: 700; color: var(--green-900); margin: 0; }
-  .tk-entry-link {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-height: 44px; padding: 0 16px; border-radius: 10px;
-    background: var(--green-700); color: #fff; text-decoration: none;
-    font-size: 14px; font-weight: 700;
-  }
 
   .tk-tabs {
-    display: flex; gap: 8px; border-bottom: 2px solid var(--gray-bd); margin-bottom: 14px;
+    display: flex; gap: 4px; border-bottom: 2px solid var(--gray-bd); margin-bottom: 14px;
   }
   .tk-tab {
-    min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center;
+    min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center;
     font-size: 14px; font-weight: 700; text-decoration: none; color: var(--gray-text);
-    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap;
+  }
+  @media (min-width: 768px) {
+    .tk-tabs { gap: 8px; }
+    .tk-tab { padding: 0 16px; }
   }
   .tk-tab.active { color: var(--green-700); border-bottom-color: var(--green-700); }
 
@@ -118,7 +116,6 @@
 <div class="tk-wrap">
   <div class="tk-header">
     <h1 class="tk-title">Daily Tank Levels</h1>
-    <a href="/tanks/entry" class="tk-entry-link">Open Daily Entry</a>
   </div>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -132,11 +129,15 @@
   {% endwith %}
 
   <div class="tk-tabs">
+    <a href="/admin/tanks?tab=entry" class="tk-tab {{ 'active' if active_tab == 'entry' else '' }}">Daily Entry</a>
     <a href="/admin/tanks?tab=report" class="tk-tab {{ 'active' if active_tab == 'report' else '' }}">Reports</a>
     <a href="/admin/tanks?tab=setup" class="tk-tab {{ 'active' if active_tab == 'setup' else '' }}">Setup</a>
   </div>
 
-  {% if active_tab == 'report' %}
+  {% if active_tab == 'entry' %}
+    {% include '_tank_entry_panel.html' %}
+
+  {% elif active_tab == 'report' %}
     <!-- 3 Compact KPIs in one row -->
     <div class="tk-kpi-row">
       <div class="tk-kpi">

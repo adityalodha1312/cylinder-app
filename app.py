@@ -11635,6 +11635,7 @@ def tank_entry_page():
             today_str=ist_today.strftime('%Y-%m-%d'),
             yesterday_str=yesterday.strftime('%Y-%m-%d'),
             gauge_labels=TANK_GAUGE_LABELS,
+            embedded_in_admin=False,
         )
     except Exception:
         return render_template_string(
@@ -12025,15 +12026,16 @@ def api_tank_readings_batch_save():
 @app.route('/admin/tanks', methods=['GET'])
 @admin_required
 def admin_tanks_hub():
-    """Admin hub for Tank Reports and Tank Setup (leaves /admin/tanks/update untouched)."""
+    """Admin hub for Tank Daily Entry, Reports, and Setup (leaves /admin/tanks/update untouched)."""
     if not tank_tables_installed():
         return _tank_missing_response(is_api=False)
 
-    active_tab = request.args.get('tab', 'report').strip().lower()
-    if active_tab not in ('report', 'setup'):
-        active_tab = 'report'
+    active_tab = request.args.get('tab', 'entry').strip().lower()
+    if active_tab not in ('entry', 'report', 'setup'):
+        active_tab = 'entry'
 
     ist_today = get_ist_today()
+    yesterday = ist_today - timedelta(days=1)
     from_date_str = (request.args.get('from_date') or (ist_today - timedelta(days=30)).strftime('%Y-%m-%d')).strip()
     to_date_str = (request.args.get('to_date') or ist_today.strftime('%Y-%m-%d')).strip()
     filter_tank_id = (request.args.get('tank_id') or '').strip()
@@ -12136,6 +12138,9 @@ def admin_tanks_hub():
             'tanks_admin.html',
             user=session.get('user'),
             active_tab=active_tab,
+            today_str=ist_today.strftime('%Y-%m-%d'),
+            yesterday_str=yesterday.strftime('%Y-%m-%d'),
+            embedded_in_admin=True,
             from_date_str=from_date.strftime('%Y-%m-%d'),
             to_date_str=to_date.strftime('%Y-%m-%d'),
             filter_tank_id=filter_tank_id,
@@ -12177,7 +12182,7 @@ def admin_tanks_setup_alias():
 @app.route('/admin/tanks/daily')
 @admin_required
 def admin_tanks_daily_alias():
-    return redirect('/tanks/entry')
+    return redirect('/admin/tanks?tab=entry')
 
 
 @app.route('/admin/tank_levels/tanks/create', methods=['POST'])

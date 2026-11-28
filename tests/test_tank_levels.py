@@ -1,3 +1,4 @@
+import os
 import json
 from datetime import datetime, date, timezone
 from io import BytesIO
@@ -41,8 +42,8 @@ def _collect_keys(obj):
 def tank_client():
     tapp = Flask(
         __name__,
-        template_folder=main_app_mod.app.template_folder,
-        static_folder=main_app_mod.app.static_folder,
+        template_folder=os.path.join(main_app_mod.app.root_path, main_app_mod.app.template_folder),
+        static_folder=os.path.join(main_app_mod.app.root_path, main_app_mod.app.static_folder),
     )
     tapp.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
     tapp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
@@ -237,3 +238,38 @@ def test_daily_unique_batch_partial_test_flag_roles_and_no_litres(tank_client):
     hdrs = [c.value for c in wb.active[1]]
     assert not any('litre' in str(h).lower() for h in hdrs)
     assert 'Test Flag' in hdrs
+
+
+def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
+    """Opening /admin/tanks renders 3 tabs (Daily Entry, Reports, Setup) defaulting to Daily Entry."""
+    with tank_client.session_transaction() as sess:
+        sess['user'] = {'username': 'adm1', 'role': 'owner', 'name': 'Admin'}
+
+    r_default = tank_client.get('/admin/tanks')
+    assert r_default.status_code == 200
+    html_def = r_default.get_data(as_text=True)
+    assert 'Daily Entry' in html_def
+    assert 'Reports' in html_def
+    assert 'Setup' in html_def
+    assert 'href="/admin/tanks?tab=entry" class="tk-tab active"' in html_def
+    assert 'id="te-pc-tbody"' in html_def
+    assert 'No tanks set up yet' in html_def
+
+    r_rep = tank_client.get('/admin/tanks?tab=report')
+    assert r_rep.status_code == 200
+    assert 'href="/admin/tanks?tab=report" class="tk-tab active"' in r_rep.get_data(as_text=True)
+
+    r_set = tank_client.get('/admin/tanks?tab=setup')
+    assert r_set.status_code == 200
+    assert 'href="/admin/tanks?tab=setup" class="tk-tab active"' in r_set.get_data(as_text=True)
+
+    r_alias = tank_client.get('/admin/tanks/daily')
+    assert r_alias.status_code == 302
+    assert '/admin/tanks?tab=entry' in r_alias.headers['Location']
+
+    # Standalone worker entry still renders properly
+    with tank_client.session_transaction() as sess:
+        sess['user'] = {'username': 'drv1', 'role': 'driver', 'name': 'Driver'}
+    r_worker = tank_client.get('/tanks/entry')
+    assert r_worker.status_code == 200
+    assert 'No tanks set up yet' in r_worker.get_data(as_text=True)
