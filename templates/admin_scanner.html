@@ -252,8 +252,11 @@ const beep = { play: () => playWebAudioBeep(880, 0.12) };
     arr.forEach(uid => {
       const item = document.createElement('div');
       item.className = 'feed-item';
+      const gbBadge = /^(GASBANK|GB)[\s_-]*\d+$/i.test(uid)
+        ? ' <span class="badge-gas-bank" style="margin-left:6px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>'
+        : '';
       item.innerHTML = `
-        <span class="feed-uid">${uid}</span>
+        <span class="feed-uid">${uid}${gbBadge}</span>
         <span class="feed-remove" onclick="removeUID('${uid}')">×</span>
       `;
       feed.appendChild(item);
@@ -262,6 +265,8 @@ const beep = { play: () => playWebAudioBeep(880, 0.12) };
 
   function addUID(uid) {
     uid = uid.trim().toUpperCase();
+    const gbMatch = uid.match(/^(GASBANK|GB)[\s_-]*(\d+)$/i);
+    if (gbMatch) uid = 'GB-' + gbMatch[2];
     if (!uid) return;
     if (scannedUIDs.has(uid)) {
       if (navigator.vibrate) { navigator.vibrate([120, 60, 120]); }

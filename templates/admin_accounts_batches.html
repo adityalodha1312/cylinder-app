@@ -99,6 +99,11 @@
                 <span style="background: #f3e8ff; color: #7e22ce; border: 1px solid #d8b4fe; font-size: 10px; padding: 1px 7px; border-radius: 9999px; display: inline-block; font-weight: 700; margin-top: 3px; letter-spacing: 0.2px;">Party Refill</span>
               </div>
             {% endif %}
+            {% if gas_bank_batch_ids is defined and b.id in gas_bank_batch_ids %}
+              <div style="margin-top: 3px;">
+                <span class="badge-gas-bank"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>
+              </div>
+            {% endif %}
           </td>
           <td style="white-space:nowrap;">{{ b.batch_date }}<br><span style="font-size:11px; color:#888;">{{ b.batch_time }}</span></td>
           <td style="font-weight:600;">{{ b.customer or '—' }}</td>

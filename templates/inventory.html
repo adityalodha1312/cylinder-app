@@ -840,6 +840,9 @@
               {% else %}
                 {{ row.dispatch[col.key] if row.dispatch.get(col.key, 0) != 0 else '' }}
               {% endif %}
+              {% if row.dispatch.get(col.key, 0) != 0 and row.dispatch_gb and row.dispatch_gb.get(col.key) %}
+                <span class="badge-gas-bank-sm" style="margin-left:3px;" title="Includes Gas bank">GB</span>
+              {% endif %}
             </td>
             {% endfor %}
             <!-- Collection values -->
@@ -849,6 +852,9 @@
                 {{ row.collection[col.key] }}
               {% else %}
                 {{ row.collection[col.key] if row.collection.get(col.key, 0) != 0 else '' }}
+              {% endif %}
+              {% if row.collection.get(col.key, 0) != 0 and row.collection_gb and row.collection_gb.get(col.key) %}
+                <span class="badge-gas-bank-sm" style="margin-left:3px;" title="Includes Gas bank">GB</span>
               {% endif %}
             </td>
             {% endfor %}
@@ -921,6 +927,9 @@
               {% else %}
                 {{ row.dispatch[col.key] if row.dispatch.get(col.key, 0) != 0 else '' }}
               {% endif %}
+              {% if row.dispatch.get(col.key, 0) != 0 and row.dispatch_gb and row.dispatch_gb.get(col.key) %}
+                <span class="badge-gas-bank-sm" style="margin-left:3px;" title="Includes Gas bank">GB</span>
+              {% endif %}
             </td>
             {% endfor %}
             <!-- Collection values -->
@@ -930,6 +939,9 @@
                 {{ row.collection[col.key] }}
               {% else %}
                 {{ row.collection[col.key] if row.collection.get(col.key, 0) != 0 else '' }}
+              {% endif %}
+              {% if row.collection.get(col.key, 0) != 0 and row.collection_gb and row.collection_gb.get(col.key) %}
+                <span class="badge-gas-bank-sm" style="margin-left:3px;" title="Includes Gas bank">GB</span>
               {% endif %}
             </td>
             {% endfor %}
@@ -1132,6 +1144,9 @@
               <td class="preview-col-d preview-col-d-{{ col.key }}{% if is_empty_d %} preview-col-empty-dispatch{% endif %}{% if raw_val and raw_val != 0 %} cell-nonzero-dispatch{% endif %}{% if col.key == 'DURA' %} dura-cell{% endif %}">
                 {% if raw_val and raw_val != 0 %}
                   {{ disp_val }}
+                  {% if row.dispatch_gb and row.dispatch_gb.get(col.key) %}
+                    <span class="badge-gas-bank-sm" style="margin-left:3px;" title="Includes Gas bank">GB</span>
+                  {% endif %}
                 {% endif %}
               </td>
             {% endfor %}
@@ -1149,6 +1164,9 @@
               <td class="preview-col-c preview-col-c-{{ col.key }}{% if is_empty_c %} preview-col-empty-collection{% endif %}{% if raw_val and raw_val != 0 %} cell-nonzero-collection{% endif %}{% if col.key == 'DURA' %} dura-cell{% endif %}">
                 {% if raw_val and raw_val != 0 %}
                   {{ disp_val }}
+                  {% if row.collection_gb and row.collection_gb.get(col.key) %}
+                    <span class="badge-gas-bank-sm" style="margin-left:3px;" title="Includes Gas bank">GB</span>
+                  {% endif %}
                 {% endif %}
               </td>
             {% endfor %}
@@ -1226,6 +1244,9 @@
               <td class="preview-col-d preview-col-d-{{ col.key }}{% if is_empty_d %} preview-col-empty-dispatch{% endif %}{% if raw_val and raw_val != 0 %} cell-nonzero-dispatch{% endif %}{% if col.key == 'DURA' %} dura-cell{% endif %}">
                 {% if raw_val and raw_val != 0 %}
                   {{ disp_val }}
+                  {% if row.dispatch_gb and row.dispatch_gb.get(col.key) %}
+                    <span class="badge-gas-bank-sm" style="margin-left:3px;" title="Includes Gas bank">GB</span>
+                  {% endif %}
                 {% endif %}
               </td>
             {% endfor %}
@@ -1243,6 +1264,9 @@
               <td class="preview-col-c preview-col-c-{{ col.key }}{% if is_empty_c %} preview-col-empty-collection{% endif %}{% if raw_val and raw_val != 0 %} cell-nonzero-collection{% endif %}{% if col.key == 'DURA' %} dura-cell{% endif %}">
                 {% if raw_val and raw_val != 0 %}
                   {{ disp_val }}
+                  {% if row.collection_gb and row.collection_gb.get(col.key) %}
+                    <span class="badge-gas-bank-sm" style="margin-left:3px;" title="Includes Gas bank">GB</span>
+                  {% endif %}
                 {% endif %}
               </td>
             {% endfor %}

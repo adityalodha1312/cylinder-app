@@ -147,7 +147,7 @@
 
             {# First 3 UIDs — always visible #}
             {% for uid in uid_list[:3] %}
-              <a class="uid-link" href="/admin/cylinders/{{ uid | urlencode }}" title="View cylinder {{ uid }}">{{ uid }}</a>{% if not loop.last %}, {% endif %}
+              <a class="uid-link" href="/admin/cylinders/{{ uid | urlencode }}" title="View cylinder {{ uid }}">{{ uid }}</a>{% if is_gas_bank(uid) %} <span class="badge-gas-bank" style="font-size:9px; padding:1px 5px;"><svg width="9" height="9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>{% endif %}{% if not loop.last %}, {% endif %}
             {% endfor %}
 
             {# Extra UIDs — toggled #}
@@ -155,7 +155,7 @@
               {# Separator before "+N more" button #}
               <span class="uid-extra" id="uid-extra-{{ row_idx }}">
                 {% for uid in uid_list[3:] %}
-                  , <a class="uid-link" href="/admin/cylinders/{{ uid | urlencode }}" title="View cylinder {{ uid }}">{{ uid }}</a>
+                  , <a class="uid-link" href="/admin/cylinders/{{ uid | urlencode }}" title="View cylinder {{ uid }}">{{ uid }}</a>{% if is_gas_bank(uid) %} <span class="badge-gas-bank" style="font-size:9px; padding:1px 5px;"><svg width="9" height="9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>{% endif %}
                 {% endfor %}
               </span>
               <button

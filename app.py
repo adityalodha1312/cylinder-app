@@ -38,6 +38,27 @@ load_dotenv()
 app = Flask(__name__)
 app.secret_key = 'cyl-tracker-secret-2026'
 
+# ── Gas Bank helpers ─────────────────────────────────────────────────────────
+import re as _re
+_GAS_BANK_RE = _re.compile(r'^(GASBANK|GB)[\s_-]*(\d+)$', _re.IGNORECASE)
+
+def is_gas_bank(uid: str) -> bool:
+    """Return True if uid is a Gas Bank ID (GB-NNN, gb101, GASBANK-101, etc.)."""
+    return bool(_GAS_BANK_RE.match((uid or '').strip()))
+
+def normalize_gas_bank_uid(uid: str) -> str:
+    """Normalize any Gas Bank variant to canonical GB-NNN at entry time.
+    gb101 / GB101 / GASBANK-101 / GB 101  →  GB-101
+    Non-gas-bank UIDs are returned stripped+uppercased unchanged."""
+    m = _GAS_BANK_RE.match((uid or '').strip())
+    if m:
+        return f"GB-{m.group(2)}"
+    return (uid or '').strip().upper()
+
+# Register as Jinja2 global so templates can call is_gas_bank() directly
+app.jinja_env.globals['is_gas_bank'] = is_gas_bank
+# ─────────────────────────────────────────────────────────────────────────────
+
 # Flask-Compress: compress text responses only, exclude already-compressed/binary exports
 app.config['COMPRESS_MIMETYPES'] = [
     'text/html',
@@ -1784,7 +1805,8 @@ def get_activity_events():
                     grouped[group_key].append({
                         'uid': s.cylinder_uid,
                         'gas_type': s.gas_type or '',
-                        'cylinder_type': getattr(s, 'cylinder_type', 'Standard') or 'Standard'
+                        'cylinder_type': getattr(s, 'cylinder_type', 'Standard') or 'Standard',
+                        'is_gas_bank': is_gas_bank(s.cylinder_uid),
                     })
                 
                 events = []
@@ -1835,7 +1857,8 @@ def get_activity_events():
                     grouped[group_key] = []
                 grouped[group_key].append({
                     'uid': uid,
-                    'gas_type': gas_type
+                    'gas_type': gas_type,
+                    'is_gas_bank': is_gas_bank(uid),
                 })
         
         events = []
@@ -2264,6 +2287,8 @@ def get_cylinder_status(uid):
 
 @app.route('/api/cylinder_status/<uid>')
 def api_cylinder_status(uid):
+    if is_gas_bank(uid):
+        uid = normalize_gas_bank_uid(uid)
     status_data = get_cylinder_status(uid)
     return jsonify(status_data)
 
@@ -3499,6 +3524,10 @@ def admin_receipts():
     customers = get_customer_names()
     emails = get_customer_emails()
     
+    for b in batches:
+        uids_list = [u.strip() for u in (b.get('uids') or '').split(',') if u.strip()]
+        b['has_gas_bank'] = any(is_gas_bank(u) for u in uids_list)
+
     # Calculate counts in Python to avoid template filter errors
     sent_count = sum(1 for b in batches if str(b.get('status', '')).startswith('Sent'))
     pending_count = sum(1 for b in batches if b.get('customer') and not str(b.get('status', '')).startswith('Sent'))
@@ -4449,12 +4478,20 @@ def calculate_daily_dispatch_report(target_date_str):
 
             if customer not in group:
                 group[customer] = {
-                    'dispatch':   make_empty_row(),
-                    'collection': make_empty_row()
+                    'dispatch':      make_empty_row(),
+                    'collection':    make_empty_row(),
+                    'has_gas_bank':  False,
+                    'dispatch_gb':   {},
+                    'collection_gb': {},
                 }
 
             act_key  = 'dispatch' if action in ('delivery', 'party refill') else 'collection'
             row_dict = group[customer][act_key]
+
+            if is_gas_bank(uid):
+                group[customer]['has_gas_bank'] = True
+                gb_map_key = 'dispatch_gb' if act_key == 'dispatch' else 'collection_gb'
+                group[customer][gb_map_key][col_key] = True
 
             if col_key == 'DURA':
                 row_dict['DURA']['count'] += 1
@@ -4483,6 +4520,9 @@ def calculate_daily_dispatch_report(target_date_str):
                     'collection':      fmt_row(data['collection']),
                     'raw_dispatch':    raw_row(data['dispatch']),
                     'raw_collection':  raw_row(data['collection']),
+                    'has_gas_bank':    data.get('has_gas_bank', False),
+                    'dispatch_gb':     data.get('dispatch_gb', {}),
+                    'collection_gb':   data.get('collection_gb', {}),
                 })
             return out
 
@@ -4567,8 +4607,10 @@ def admin_cylinders():
     for c in cylinders:
         match = True
         
-        # Tab filter (Dura only)
+        # Tab filter (Dura / Gas Bank)
         if current_tab == 'dura' and c.get('cylinder_type') != 'Dura':
+            match = False
+        elif current_tab == 'gas_bank' and not is_gas_bank(c.get('uid', '')):
             match = False
 
         # Search match (UID, Current Customer, Last Known Customer)
@@ -4940,6 +4982,8 @@ def admin_cylinders_add():
     if request.method == 'POST':
         data = request.form
         uid = data.get('uid', '').strip()
+        if uid and is_gas_bank(uid):
+            uid = normalize_gas_bank_uid(uid)
         if not uid:
             return render_template('cylinders_form.html',
                 user=session['user'], mode='add',
@@ -7287,6 +7331,7 @@ def submit():
 
         for s in scans:
             uid = s.get('uid', '').strip()
+            uid = normalize_gas_bank_uid(uid) if is_gas_bank(uid) else uid.upper()
             action = s.get('action', '').strip()
             if active_job:
                 action = active_job.action
@@ -7327,6 +7372,7 @@ def submit():
     
         for uid in cylinders:
             uid = uid.strip()
+            uid = normalize_gas_bank_uid(uid) if is_gas_bank(uid) else uid.upper()
             if uid:
                 cust_val = customer if action in ['Delivery', 'Collection'] else ''
                 parsed_scans.append({
@@ -8186,7 +8232,8 @@ def admin_scanner_submit():
     customer = (data.get('customer') or '').strip()
     selected_gas = (data.get('gas_type') or '').strip().upper()
     selected_cyl_type = (data.get('cylinder_type') or 'Standard').strip().capitalize()
-    uids = [u.strip().upper() for u in data.get('uids', []) if u.strip()]
+    uids = [normalize_gas_bank_uid(u) if is_gas_bank(u) else u.strip().upper()
+            for u in data.get('uids', []) if u.strip()]
     is_party = (action == 'Party Refill')
     req_count = int(data.get('count') or len(uids) or 0)
 
@@ -8471,7 +8518,13 @@ def accounts_dashboard():
             valid_set = valid_uids_by_date.get(b.batch_date, set())
             del_count = sum(1 for i in b.items if i.cylinder_uid.upper() not in valid_set)
             deleted_counts[b.id] = del_count
-    return render_template('accounts_dashboard.html', batches=batches, deleted_counts=deleted_counts)
+    gas_bank_batch_ids = set()
+    if batches:
+        gas_bank_batch_ids = {
+            b.id for b in batches
+            if any(is_gas_bank(i.cylinder_uid) for i in b.items)
+        }
+    return render_template('accounts_dashboard.html', batches=batches, deleted_counts=deleted_counts, gas_bank_batch_ids=gas_bank_batch_ids)
 
 @app.route('/accounts/batch/<int:batch_id>')
 @accounts_required
@@ -8693,7 +8746,8 @@ def accounts_api_latest_batches():
             'billed_at': b.billed_at.strftime('%d-%m-%Y %H:%M') if b.billed_at else '',
             'gas_chips': gas_chips,
             'notes': b.notes or '',
-            'is_party_refill': bool((b.notes and 'Party' in b.notes) or (b.customer and 'Party' in b.customer))
+            'is_party_refill': bool((b.notes and 'Party' in b.notes) or (b.customer and 'Party' in b.customer)),
+            'has_gas_bank': any(is_gas_bank(i.cylinder_uid) for i in b.items)
         })
 
     return jsonify({
@@ -8725,7 +8779,13 @@ def admin_accounts_batches():
             valid_set = valid_uids_by_date.get(b.batch_date, set())
             del_count = sum(1 for i in b.items if i.cylinder_uid.upper() not in valid_set)
             deleted_counts[b.id] = del_count
-    return render_template('admin_accounts_batches.html', batches=batches, deleted_counts=deleted_counts)
+    gas_bank_batch_ids = set()
+    if batches:
+        gas_bank_batch_ids = {
+            b.id for b in batches
+            if any(is_gas_bank(i.cylinder_uid) for i in b.items)
+        }
+    return render_template('admin_accounts_batches.html', batches=batches, deleted_counts=deleted_counts, gas_bank_batch_ids=gas_bank_batch_ids)
 
 
 # ================================================================
@@ -10286,7 +10346,10 @@ def process_cylinder_action(parsed_scans, driver_username, source='qr', scan_dt=
     driver = driver_username or 'Admin'
     rows_to_append = []
     # Resolve gas types for all scanned UIDs in a single batch lookup
-    uids_to_lookup = list(set(s['uid'].strip().upper() for s in parsed_scans))
+    uids_to_lookup = list(set(
+        normalize_gas_bank_uid(s['uid']) if is_gas_bank(s['uid']) else s['uid'].strip().upper()
+        for s in parsed_scans
+    ))
     cyl_gas_map = {}
     if uids_to_lookup:
         try:
@@ -10308,6 +10371,8 @@ def process_cylinder_action(parsed_scans, driver_username, source='qr', scan_dt=
     # Format rows for Sheets append
     for s in parsed_scans:
         uid = s['uid']
+        if is_gas_bank(uid):
+            uid = normalize_gas_bank_uid(uid)
         uid_norm = uid.strip().upper()
         gas_val = s.get('override_gas') or cyl_gas_map.get(uid_norm, '')
         
@@ -10653,7 +10718,8 @@ def api_admin_scan_verify():
             return jsonify({'error': 'Missing required fields: enter cylinder IDs and select an action.'}), 400
 
         # Parse and normalise UIDs
-        uid_list = [u.strip().upper() for u in re.split(r'[\r\n,]+', raw_uids) if u.strip()]
+        uid_list = [normalize_gas_bank_uid(u) if is_gas_bank(u) else u.strip().upper()
+                    for u in re.split(r'[\r\n,]+', raw_uids) if u.strip()]
 
         # Detect duplicates within this submission
         seen = set()
@@ -10757,6 +10823,7 @@ def api_admin_scan_verify():
                     'result_msg': 'Duplicate — will not be submitted twice.',
                     'error': True,
                     'is_duplicate': True,
+                    'is_gas_bank': is_gas_bank(entered_id),
                 })
                 continue
 
@@ -10878,6 +10945,7 @@ def api_admin_scan_verify():
                 'error': error,
                 'is_warning': is_warning,
                 'is_duplicate': False,
+                'is_gas_bank': is_gas_bank(entered_id),
             })
 
         # Add duplicate entries at the end
@@ -10890,6 +10958,7 @@ def api_admin_scan_verify():
                 'customer_mismatch': False,
                 'result_msg': 'Duplicate — will not be submitted twice.',
                 'error': True, 'is_duplicate': True,
+                'is_gas_bank': is_gas_bank(dup_id),
             })
 
         # Calculate customer detection & cross-check for Collection
@@ -10978,7 +11047,9 @@ def api_admin_scan_submit_manual():
     try:
         for item in items:
             entered_id      = item.get('entered_id', '').strip().upper()
+            entered_id      = normalize_gas_bank_uid(entered_id) if is_gas_bank(entered_id) else entered_id
             master_id       = item.get('master_id', '').strip().upper() or entered_id
+            master_id       = normalize_gas_bank_uid(master_id) if is_gas_bank(master_id) else master_id
             transaction_gas = item.get('transaction_gas', '').strip()
             item_cyl_type   = (item.get('cylinder_type') or 'Standard').strip()
             registry_status = item.get('registry_status', 'unregistered')

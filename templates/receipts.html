@@ -388,6 +388,11 @@
           <td style="text-align: center; font-weight: 600;">{{ b.count }}</td>
           <td>
             <div class="uids-tooltip" title="{{ b.uids }}">{{ b.uids }}</div>
+            {% if b.has_gas_bank %}
+              <div style="margin-top: 4px;">
+                <span class="badge-gas-bank"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>
+              </div>
+            {% endif %}
           </td>
           <td>
             <div class="customer-select-cell">

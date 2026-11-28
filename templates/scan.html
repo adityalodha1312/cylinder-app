@@ -2138,6 +2138,21 @@
   .mob-action-bar { display: none !important; }
   .mobile-cards   { display: none !important; }
 }
+.badge-gas-bank {
+  background: #334155;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+  letter-spacing: 0.25px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 
 </style>
 
@@ -2610,7 +2625,7 @@ function updateScanFeedList() {
       
       html += `
         <div class="scan-feed-row">
-          <span class="scan-feed-uid">${val.toUpperCase()}</span>
+          <span class="scan-feed-uid">${val.toUpperCase()}${isGasBank(val) ? ' ' + GAS_BANK_BADGE_HTML : ''}</span>
           <span class="scan-feed-status" style="color: ${statusColor};">
             ${isConflict ? '⚠️' : isWarning ? '⚠️' : '✓'} ${badgeText}
           </span>
@@ -2705,7 +2720,12 @@ function showStatus(msg) {
 async function validateRow(inputEl) {
   let rowDiv = inputEl.closest(".cylinder-row");
   if (!rowDiv) return;
-  let uid = inputEl.value.trim();
+  let uid = normalizeGasBankUid(inputEl.value);
+  if (uid && inputEl.value.trim() !== uid && isGasBank(inputEl.value)) {
+    inputEl.value = uid;
+  } else {
+    uid = inputEl.value.trim();
+  }
   let badgeEl = rowDiv.querySelector(".status-badge");
   
   if (!uid) {
@@ -3062,12 +3082,13 @@ let scanLocked = false;
 function onScanSuccess(decodedText) {
   if (scanLocked) return;
   scanLocked = true;
+  decodedText = isGasBank(decodedText) ? normalizeGasBankUid(decodedText) : decodedText.trim();
 
   // Removed pause() as it causes removeChild errors in html5-qrcode
 
   let inputs = document.getElementsByName("cylinders");
   for (let i = 0; i < inputs.length; i++) {
-    if (inputs[i].value === decodedText) {
+    if (inputs[i].value.trim().toUpperCase() === decodedText.toUpperCase()) {
       if (navigator.vibrate) { navigator.vibrate([120, 60, 120]); }
       showStatus("⚠ Already scanned: " + decodedText);
       setTimeout(() => {
@@ -3150,6 +3171,21 @@ let verifyDebounceTimer = null;
 let isSubmitting = false;
 let collectionState = 'unverified'; // 'unverified' | 'verifying' | 'verified'
 let collectionUndoTimer = null;
+
+// ─── Gas Bank Helpers ──────────────────────────────────────────────────────
+const GAS_BANK_RE = /^(GASBANK|GB)[\s_-]*(\d+)$/i;
+const GAS_BANK_BADGE_HTML = '<span class="badge-gas-bank" style="margin-left:4px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>';
+
+function isGasBank(uid) {
+  return GAS_BANK_RE.test((uid || '').trim());
+}
+
+function normalizeGasBankUid(uid) {
+  const s = (uid || '').trim();
+  const m = s.match(GAS_BANK_RE);
+  if (m) return 'GB-' + m[2];
+  return s.toUpperCase();
+}
 
 // ─── Mode toggle ───────────────────────────────────────────────────────────
 function setEntryMode(mode) {
@@ -3406,7 +3442,10 @@ function manualAddFromInput() {
 
 function manualAddTokens(rawText) {
   if (!rawText) return;
-  const tokens = rawText.split(/[\s,]+/).map(t => t.trim().toUpperCase()).filter(t => t.length > 0);
+  const normalizedText = String(rawText).replace(/\b(GASBANK|GB)[\s_-]+(\d+)\b/gi, 'GB-$2');
+  const tokens = normalizedText.split(/[\s,]+/)
+    .map(t => normalizeGasBankUid(t))
+    .filter(t => t.length > 0);
   if (!tokens.length) return;
 
   const action = document.getElementById('manual-action').value || 'Delivery';
@@ -3428,6 +3467,7 @@ function manualAddTokens(rawText) {
           last_customer: '',
           cylinder_type: 'Standard',
           is_warning: false,
+          is_gas_bank: isGasBank(tok),
           result_msg: ''
         });
       }
@@ -3456,6 +3496,7 @@ function manualAddTokens(rawText) {
         state: 'duplicate',
         registry_gas: '',
         cylinder_type: '',
+        is_gas_bank: isGasBank(tok),
         result_msg: 'Duplicate in batch — will not be submitted twice.',
         details_expanded: false
       });
@@ -3466,6 +3507,7 @@ function manualAddTokens(rawText) {
         state: 'checking',
         registry_gas: '',
         cylinder_type: '',
+        is_gas_bank: isGasBank(tok),
         result_msg: 'Checking cylinder...',
         details_expanded: false
       });
@@ -3528,6 +3570,7 @@ async function runAutoVerification() {
         item.last_customer = match.last_customer || '';
         item.cylinder_type = match.cylinder_type || 'Standard';
         item.result_msg = match.result_msg || '';
+        item.is_gas_bank = Boolean(match.is_gas_bank) || isGasBank(item.entered_id);
 
         if (match.is_duplicate) {
           item.state = 'duplicate';
@@ -3676,6 +3719,7 @@ function manualRenderChips() {
         <div class="chip-main"${canExpand ? ` onclick="manualToggleChipDetails(${idx})"` : ''} style="${canExpand ? 'cursor:pointer;' : ''}">
           <span class="chip-badge">${badgeText}</span>
           <span class="chip-uid">${escapeHtml(item.entered_id)}</span>
+          ${(item.is_gas_bank || isGasBank(item.entered_id)) ? GAS_BANK_BADGE_HTML : ''}
           ${gasPillHtml}
           <button type="button" class="chip-remove-btn" onclick="manualRemoveItem(event, ${idx})" aria-label="Remove">&times;</button>
         </div>
@@ -3708,7 +3752,7 @@ function renderCollectionChips(container) {
     manualItems.forEach((item, idx) => {
       html += `
         <div class="chip-unverified">
-          <span>${escapeHtml(item.entered_id)}</span>
+          <span>${escapeHtml(item.entered_id)}${(item.is_gas_bank || isGasBank(item.entered_id)) ? GAS_BANK_BADGE_HTML : ''}</span>
           <button type="button" class="chip-unverified-del" onclick="collectionRemoveUnverified(${idx})" aria-label="Remove">&times;</button>
         </div>
       `;
@@ -3770,8 +3814,9 @@ function renderCollectionChips(container) {
       html += `
         <div class="collection-error-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#ffffff; border:1px solid #fecaca; border-radius:8px; padding:8px 12px;">
           <div style="flex:1; min-width:0;">
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="font-weight:700; font-size:13px; color:#111827;">${escapeHtml(item.entered_id)}</span>
+              ${(item.is_gas_bank || isGasBank(item.entered_id)) ? GAS_BANK_BADGE_HTML : ''}
               <span style="background:#fee2e2; color:#b91c1c; font-size:11px; font-weight:600; padding:1px 6px; border-radius:4px;">Error</span>
             </div>
             <div style="font-size:12px; color:#b91c1c; margin-top:3px; font-weight:500; word-break:break-word; line-height:1.35;">
@@ -3824,7 +3869,7 @@ function renderCollectionChips(container) {
       html += `
         <div class="chip-verified-item ${itemClass}">
           ${isErr ? '<span title="Error: ' + escapeHtml(item.result_msg || '') + '" style="font-size:12px;">⛔</span>' : (isWarn ? '<span title="Warning: cylinder already at depot" style="font-size:12px;">⚠️</span>' : '')}
-          <span>${escapeHtml(item.entered_id)}${gasDisplay}</span>
+          <span>${escapeHtml(item.entered_id)}${(item.is_gas_bank || isGasBank(item.entered_id)) ? GAS_BANK_BADGE_HTML : ''}${gasDisplay}</span>
           <button type="button" class="chip-group-item-del" onclick="collectionRemoveItem('${escapeJsString(item.entered_id)}')" aria-label="Remove">&times;</button>
         </div>
       `;
@@ -3882,7 +3927,7 @@ function renderCollectionChips(container) {
       html += `
         <div class="chip-verified-item ${itemClass}">
           ${isErr ? '<span title="Error: ' + escapeHtml(item.result_msg || '') + '" style="font-size:12px;">⛔</span>' : (isWarn ? '<span title="Warning: cylinder already at depot" style="font-size:12px;">⚠️</span>' : '')}
-          <span>${escapeHtml(item.entered_id)}${gasDisplay}</span>
+          <span>${escapeHtml(item.entered_id)}${(item.is_gas_bank || isGasBank(item.entered_id)) ? GAS_BANK_BADGE_HTML : ''}${gasDisplay}</span>
           <button type="button" class="chip-group-item-del" onclick="collectionRemoveItem('${escapeJsString(item.entered_id)}')" aria-label="Remove">&times;</button>
         </div>
       `;
@@ -3931,6 +3976,7 @@ async function collectionVerifyAll() {
         item.last_customer = match.last_customer || '';
         item.cylinder_type = match.cylinder_type || 'Standard';
         item.result_msg = match.result_msg || '';
+        item.is_gas_bank = Boolean(match.is_gas_bank) || isGasBank(item.entered_id);
         item.is_warning = Boolean(match.is_warning);
 
         if (match.is_duplicate) {
@@ -4655,7 +4701,7 @@ async function submitPartyRefillFastForm() {
     return;
   }
 
-  const enteredUids = uidsText.split(/[\n,]+/).map(u => u.trim().toUpperCase()).filter(u => u.length > 0);
+  const enteredUids = uidsText.split(/[\n,]+/).map(u => normalizeGasBankUid(u)).filter(u => u.length > 0);
 
   const btn = document.getElementById('party-submit-btn');
   btn.disabled = true;

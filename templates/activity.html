@@ -142,6 +142,9 @@
                 {% if item.cylinder_type == 'Dura' %}
                   <span style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 9px; padding: 1px 5px; border-radius: 4px; font-weight: 700;">Dura</span>
                 {% endif %}
+                {% if item.is_gas_bank or is_gas_bank(item.uid) %}
+                  <span class="badge-gas-bank" style="font-size: 9px; padding: 1px 5px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>
+                {% endif %}
               </span>
             {% endfor %}
           </div>

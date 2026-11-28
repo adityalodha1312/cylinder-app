@@ -218,12 +218,16 @@
 
 {% block content %}
 
-<div class="sub-tabs" style="display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1.5px solid var(--gray-bd); padding-bottom: 8px;">
-  <button class="sub-tab-btn {% if current_tab != 'dura' %}active{% endif %}" onclick="window.location.href='/admin/cylinders'">
+<div class="sub-tabs" style="display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1.5px solid var(--gray-bd); padding-bottom: 8px; flex-wrap: wrap;">
+  <button class="sub-tab-btn {% if current_tab != 'dura' and current_tab != 'gas_bank' %}active{% endif %}" onclick="window.location.href='/admin/cylinders'">
     All Cylinders
   </button>
   <button class="sub-tab-btn {% if current_tab == 'dura' %}active{% endif %}" onclick="window.location.href='/admin/cylinders?tab=dura'">
     Dura Gas Tracking
+  </button>
+  <button class="sub-tab-btn {% if current_tab == 'gas_bank' %}active{% endif %}" onclick="window.location.href='/admin/cylinders?tab=gas_bank'" style="display: inline-flex; align-items: center; gap: 6px;">
+    <span class="badge-gas-bank" style="font-size: 9px; padding: 1px 5px;"><svg width="9" height="9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg></span>
+    Gas bank
   </button>
 </div>
 
@@ -423,6 +427,7 @@
 <!-- Filter Bar -->
 <div class="card card-pad" style="margin-bottom: 24px;">
   <form method="GET" action="/admin/cylinders" id="filter-form">
+    <input type="hidden" name="tab" value="{{ current_tab }}">
     <div class="filter-row">
       <div class="search-bar" style="flex: 1; min-width: 220px;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -488,8 +493,11 @@
             <input type="checkbox" class="cyl-checkbox standard-checkbox" value="{{ c.uid }}" onchange="updateDeleteCount()">
           </td>
           <td class="uid-cell">
-            <a class="uid-link" href="/admin/cylinders/{{ c.uid }}" style="display: inline-flex; align-items: center; gap: 4px;">
+            <a class="uid-link" href="/admin/cylinders/{{ c.uid }}" style="display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;">
               {{ c.uid }}
+              {% if is_gas_bank(c.uid) %}
+                <span class="badge-gas-bank" style="font-size: 9px; padding: 1px 5px;"><svg width="9" height="9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>
+              {% endif %}
               {% if c.gas_type %}
                 <span class="gas-badge gas-badge-{{ c.gas_type|lower|trim|replace(' ', '-')|replace('.', '') if c.gas_type else 'gen' }}" style="font-size: 9px; padding: 1px 4px; border-radius: 4px;">
                   {{ c.gas_type }}
@@ -599,8 +607,11 @@
             <input type="checkbox" class="cyl-checkbox dura-checkbox" value="{{ c.uid }}" onchange="updateDeleteCount()">
           </td>
           <td class="uid-cell">
-            <a class="uid-link" href="/admin/cylinders/{{ c.uid }}" style="display: inline-flex; align-items: center; gap: 4px;">
+            <a class="uid-link" href="/admin/cylinders/{{ c.uid }}" style="display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;">
               {{ c.uid }}
+              {% if is_gas_bank(c.uid) %}
+                <span class="badge-gas-bank" style="font-size: 9px; padding: 1px 5px;"><svg width="9" height="9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="12" rx="1"/><rect x="6" y="2" width="3" height="12" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/><rect x="0.5" y="1" width="14" height="1.5" rx="0.5"/><rect x="0.5" y="13.5" width="14" height="1.5" rx="0.5"/></svg>Gas bank</span>
+              {% endif %}
               {% if c.gas_type %}
                 <span class="gas-badge gas-badge-{{ c.gas_type|lower|trim|replace(' ', '-')|replace('.', '') if c.gas_type else 'gen' }}" style="font-size: 9px; padding: 1px 4px; border-radius: 4px;">
                   {{ c.gas_type }}
