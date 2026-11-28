@@ -1,32 +1,32 @@
 -- ====================================================================
--- Migration: 005_tank_level_reporting.sql
--- Description: Isolated tables, constraints, seeded factors and 13K17VEN
---              chart for Daily Tank Level Reporting.
--- Note: Completely additive. Does NOT alter any existing tables.
+-- Migration: 007_tank_levels.sql
+-- Description: New Daily Tank Reading System tables and seed data.
+--              Does NOT touch legacy tables or BulkTank.
 -- ====================================================================
 
--- 1. Tank Models Table
-CREATE TABLE IF NOT EXISTS tank_models (
+-- 1. Tank Level Models
+CREATE TABLE IF NOT EXISTS tank_level_models (
     id SERIAL PRIMARY KEY,
     model_name VARCHAR(100) UNIQUE NOT NULL,
     description TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 2. Tank Level Gauge Chart Calibration Rows
-CREATE TABLE IF NOT EXISTS tank_chart_rows (
+-- 2. Tank Level Chart Calibration Rows
+CREATE TABLE IF NOT EXISTS tank_level_chart_rows (
     id SERIAL PRIMARY KEY,
-    model_id INT NOT NULL REFERENCES tank_models(id) ON DELETE CASCADE,
+    model_id INT NOT NULL REFERENCES tank_level_models(id) ON DELETE CASCADE,
     gas VARCHAR(50) NOT NULL,
     mmwc NUMERIC(10,2) NOT NULL,
     litres NUMERIC(12,2) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_tank_chart_row UNIQUE (model_id, gas, mmwc)
+    CONSTRAINT uq_tank_level_chart_row UNIQUE (model_id, gas, mmwc)
 );
-CREATE INDEX IF NOT EXISTS idx_tank_chart_rows_lookup ON tank_chart_rows(model_id, gas, mmwc);
+CREATE INDEX IF NOT EXISTS idx_tank_level_chart_rows_lookup
+    ON tank_level_chart_rows(model_id, gas, mmwc);
 
--- 3. Gas Conversion Factors Table
-CREATE TABLE IF NOT EXISTS tank_gas_factors (
+-- 3. Tank Level Gas Conversion Factors
+CREATE TABLE IF NOT EXISTS tank_level_factors (
     id SERIAL PRIMARY KEY,
     gas VARCHAR(50) UNIQUE NOT NULL,
     kg_per_litre NUMERIC(10,4) NOT NULL,
@@ -34,73 +34,76 @@ CREATE TABLE IF NOT EXISTS tank_gas_factors (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. Storage Tanks Table (Admin Setup)
-CREATE TABLE IF NOT EXISTS storage_tanks (
+-- 4. Storage Tanks (no tanks seeded)
+CREATE TABLE IF NOT EXISTS tank_level_tanks (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) UNIQUE NOT NULL,
     gas VARCHAR(50) NOT NULL,
-    model_id INT NOT NULL REFERENCES tank_models(id),
+    gauge_type VARCHAR(50) NOT NULL DEFAULT 'mmwc_plate',
+    chart_model VARCHAR(100),
+    full_level_litres NUMERIC(12,2),
+    default_pressure_unit VARCHAR(20) NOT NULL DEFAULT 'kg/cm2',
     location_notes TEXT,
-    display_order INT DEFAULT 0,
-    is_active BOOLEAN DEFAULT TRUE,
+    display_order INT NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-CREATE INDEX IF NOT EXISTS idx_storage_tanks_active ON storage_tanks(is_active, display_order);
+CREATE INDEX IF NOT EXISTS idx_tank_level_tanks_active
+    ON tank_level_tanks(is_active, display_order);
 
--- 5. Daily Tank Readings Table
-CREATE TABLE IF NOT EXISTS tank_readings (
+-- 5. Daily Tank Readings (one reading per tank per day; net change computed on read)
+CREATE TABLE IF NOT EXISTS tank_level_readings (
     id SERIAL PRIMARY KEY,
-    tank_id INT NOT NULL REFERENCES storage_tanks(id),
+    tank_id INT NOT NULL REFERENCES tank_level_tanks(id),
     reading_date DATE NOT NULL,
     reading_time TIME,
-    mmwc NUMERIC(10,2) NOT NULL,
-    pressure NUMERIC(10,2),
-    pressure_unit VARCHAR(20) DEFAULT 'kg/cm²',
-    pressure_bar NUMERIC(10,4),
-    litres NUMERIC(14,4),
+    gauge_reading NUMERIC(12,3) NOT NULL,
+    gauge_unit VARCHAR(20) NOT NULL,
+    pressure_value NUMERIC(10,2),
+    pressure_unit VARCHAR(20) NOT NULL DEFAULT 'kg/cm2',
     kg NUMERIC(14,4),
     sm3 NUMERIC(14,4),
-    chart_model_used VARCHAR(100) NOT NULL,
+    chart_model_used VARCHAR(100),
+    gauge_type_used VARCHAR(50) NOT NULL,
     kg_per_litre_used NUMERIC(10,4) NOT NULL,
     sm3_per_kg_used NUMERIC(10,4) NOT NULL,
-    net_change_kg NUMERIC(14,4),
-    status VARCHAR(50) DEFAULT 'ok', -- 'ok', 'below_chart', 'above_full'
-    recorded_by_id INT REFERENCES users(id),
+    status VARCHAR(50) NOT NULL DEFAULT 'ok',
+    is_test BOOLEAN NOT NULL DEFAULT FALSE,
+    recorded_by VARCHAR(100),
     notes TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_tank_daily_reading UNIQUE (tank_id, reading_date)
+    CONSTRAINT uq_tank_level_daily_reading UNIQUE (tank_id, reading_date)
 );
-CREATE INDEX IF NOT EXISTS idx_tank_readings_date ON tank_readings(reading_date, tank_id);
-CREATE INDEX IF NOT EXISTS idx_tank_readings_tank_date ON tank_readings(tank_id, reading_date DESC);
+CREATE INDEX IF NOT EXISTS idx_tank_level_readings_date
+    ON tank_level_readings(reading_date, tank_id);
+CREATE INDEX IF NOT EXISTS idx_tank_level_readings_tank_date
+    ON tank_level_readings(tank_id, reading_date DESC);
 
 -- ====================================================================
--- SEED DATA
+-- SEED DATA (Factors & Model 13K17VEN only; NO tanks seeded)
 -- ====================================================================
 
--- Seed Tank Model 13K17VEN
-INSERT INTO tank_models (model_name, description)
-VALUES ('13K17VEN', 'Cryogenic storage tank 11,623L capacity (Full levels: LIN 4461, LOX 6299, LAR 7709 mmWC)')
-ON CONFLICT (model_name) DO NOTHING;
-
--- Seed Gas Conversion Factors
-INSERT INTO tank_gas_factors (gas, kg_per_litre, sm3_per_kg)
-VALUES 
-    ('Oxygen', 1.1420, 0.7700),
+INSERT INTO tank_level_factors (gas, kg_per_litre, sm3_per_kg)
+VALUES
+    ('Oxygen',   1.1420, 0.7700),
     ('Nitrogen', 0.8080, 0.8800),
-    ('Argon', 1.3930, 0.6170)
+    ('Argon',    1.3930, 0.6170)
 ON CONFLICT (gas) DO NOTHING;
 
--- Seed 13K17VEN Chart Rows
+INSERT INTO tank_level_models (model_name, description)
+VALUES ('13K17VEN', 'Cryogenic storage tank 11,623 L (Full: N2 4461, O2 6299, Ar 7709 mmWC)')
+ON CONFLICT (model_name) DO NOTHING;
+
 DO $$
 DECLARE
     m_id INT;
 BEGIN
-    SELECT id INTO m_id FROM tank_models WHERE model_name = '13K17VEN' LIMIT 1;
+    SELECT id INTO m_id FROM tank_level_models WHERE model_name = '13K17VEN' LIMIT 1;
     IF m_id IS NOT NULL THEN
-        -- Nitrogen rows
-        INSERT INTO tank_chart_rows (model_id, gas, mmwc, litres) VALUES
+        -- Nitrogen
+        INSERT INTO tank_level_chart_rows (model_id, gas, mmwc, litres) VALUES
             (m_id, 'Nitrogen', 400, 767),
             (m_id, 'Nitrogen', 800, 1838),
             (m_id, 'Nitrogen', 1200, 2910),
@@ -114,8 +117,8 @@ BEGIN
             (m_id, 'Nitrogen', 4461, 11623)
         ON CONFLICT (model_id, gas, mmwc) DO NOTHING;
 
-        -- Oxygen rows
-        INSERT INTO tank_chart_rows (model_id, gas, mmwc, litres) VALUES
+        -- Oxygen
+        INSERT INTO tank_level_chart_rows (model_id, gas, mmwc, litres) VALUES
             (m_id, 'Oxygen', 400, 460),
             (m_id, 'Oxygen', 800, 1213),
             (m_id, 'Oxygen', 1200, 1972),
@@ -134,8 +137,8 @@ BEGIN
             (m_id, 'Oxygen', 6299, 11623)
         ON CONFLICT (model_id, gas, mmwc) DO NOTHING;
 
-        -- Argon rows
-        INSERT INTO tank_chart_rows (model_id, gas, mmwc, litres) VALUES
+        -- Argon
+        INSERT INTO tank_level_chart_rows (model_id, gas, mmwc, litres) VALUES
             (m_id, 'Argon', 400, 330),
             (m_id, 'Argon', 800, 936),
             (m_id, 'Argon', 1200, 1556),

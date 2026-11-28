@@ -1,0 +1,239 @@
+import json
+from datetime import datetime, date, timezone
+from io import BytesIO
+import pytest
+from flask import Flask
+from openpyxl import load_workbook
+
+from db import db
+from models import (
+    tank_level_meta,
+    TankLevelModel,
+    TankLevelChartRow,
+    TankLevelFactor,
+    TankLevelTank,
+)
+from services.tank_level_service import (
+    CHART_13K17VEN,
+    DEFAULT_FACTORS,
+    GAUGE_PLATE,
+    GAUGE_DIRECT,
+    convert_tank_reading,
+    to_public_conversion_payload,
+    get_ist_today,
+)
+import app as main_app_mod
+
+
+def _collect_keys(obj):
+    keys = set()
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            keys.add(k)
+            keys |= _collect_keys(v)
+    elif isinstance(obj, list):
+        for x in obj:
+            keys |= _collect_keys(x)
+    return keys
+
+
+@pytest.fixture()
+def tank_client():
+    tapp = Flask(
+        __name__,
+        template_folder=main_app_mod.app.template_folder,
+        static_folder=main_app_mod.app.static_folder,
+    )
+    tapp.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
+    tapp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    tapp.config['TESTING'] = True
+    tapp.secret_key = 'tank-rebuild-test'
+    tapp.context_processor(main_app_mod.static_version_processor)
+    tapp.jinja_env.globals['is_gas_bank'] = main_app_mod.is_gas_bank
+    db.init_app(tapp)
+
+    for rule in main_app_mod.app.url_map.iter_rules():
+        if any(p in rule.rule for p in ('/tanks', '/api/tanks', '/admin/tanks', '/admin/tank_levels')):
+            if rule.rule == '/admin/tanks/update':
+                continue
+            vf = main_app_mod.app.view_functions[rule.endpoint]
+            methods = [m for m in rule.methods if m not in ('HEAD', 'OPTIONS')]
+            tapp.add_url_rule(rule.rule, endpoint=rule.endpoint, view_func=vf, methods=methods)
+
+    with tapp.app_context():
+        db.metadata.create_all(db.engine)
+        tank_level_meta.create_all(db.engine)
+        for g, f in DEFAULT_FACTORS.items():
+            db.session.add(TankLevelFactor(gas=g, kg_per_litre=f['kg_per_litre'], sm3_per_kg=f['sm3_per_kg']))
+        m = TankLevelModel(model_name='13K17VEN', description='Seeded 13K17VEN')
+        db.session.add(m)
+        db.session.flush()
+        for g, pts in CHART_13K17VEN.items():
+            for mv, lv in pts:
+                db.session.add(TankLevelChartRow(model_id=m.id, gas=g, mmwc=mv, litres=lv))
+        db.session.commit()
+        yield tapp.test_client()
+
+
+def test_every_chart_row_for_each_gas():
+    """Verify exact conversion at every chart row for Oxygen, Nitrogen, and Argon."""
+    for gas, rows in CHART_13K17VEN.items():
+        kf = DEFAULT_FACTORS[gas]['kg_per_litre']
+        sf = DEFAULT_FACTORS[gas]['sm3_per_kg']
+        for idx, (mmwc, litres) in enumerate(rows):
+            res = convert_tank_reading(gas=gas, gauge_type=GAUGE_PLATE, reading_raw=mmwc, chart_model='13K17VEN')
+            expected_status = 'Full' if idx == len(rows) - 1 else 'ok'
+            assert res['status'] == expected_status
+            assert res['_litres'] == pytest.approx(litres, abs=0.01)
+            expected_kg = litres * kf
+            expected_sm3 = expected_kg * sf
+            assert res['kg'] == pytest.approx(round(expected_kg, 1), abs=0.1)
+            assert res['sm3'] == pytest.approx(round(expected_sm3, 1), abs=0.1)
+
+
+def test_required_conversion_benchmarks():
+    """Verify N2 2900, Ar 5000, N2 2100, and Direct litres 4.3."""
+    n2_2900 = convert_tank_reading(gas='Nitrogen', gauge_type=GAUGE_PLATE, reading_raw=2900)
+    assert n2_2900['_litres'] == pytest.approx(7463.75, abs=0.01)
+    assert n2_2900['kg'] == pytest.approx(6030.7, abs=0.1)
+    assert n2_2900['sm3'] == pytest.approx(5307.0, abs=0.1)
+
+    ar_5000 = convert_tank_reading(gas='Argon', gauge_type=GAUGE_PLATE, reading_raw=5000)
+    assert ar_5000['_litres'] == pytest.approx(7446.0, abs=0.01)
+    assert ar_5000['kg'] == pytest.approx(10372.3, abs=0.1)
+    assert ar_5000['sm3'] == pytest.approx(6399.7, abs=0.1)
+
+    n2_2100 = convert_tank_reading(gas='Nitrogen', gauge_type=GAUGE_PLATE, reading_raw=2100)
+    assert n2_2100['kg'] == pytest.approx(4299.2, abs=0.1)
+    assert n2_2100['sm3'] == pytest.approx(3783.3, abs=0.1)
+
+    dir_43 = convert_tank_reading(gas='Oxygen', gauge_type=GAUGE_DIRECT, reading_raw=4.3, full_level_litres=10000)
+    assert dir_43['_litres'] == pytest.approx(4300.0, abs=0.01)
+    assert dir_43['kg'] == pytest.approx(4910.6, abs=0.1)
+    assert dir_43['sm3'] == pytest.approx(3781.2, abs=0.1)
+
+
+def test_boundaries_below_full_and_above_full():
+    """Verify below first row, exact full, and above full."""
+    below = convert_tank_reading(gas='Oxygen', gauge_type=GAUGE_PLATE, reading_raw=399)
+    assert below['status'] == 'below chart range'
+    assert below['_litres'] is None and below['kg'] is None and below['sm3'] is None
+
+    exact_full = convert_tank_reading(gas='Nitrogen', gauge_type=GAUGE_PLATE, reading_raw=4461)
+    assert exact_full['status'] == 'Full'
+    assert exact_full['_litres'] == pytest.approx(11623.0, abs=0.01)
+
+    above_plate = convert_tank_reading(gas='Oxygen', gauge_type=GAUGE_PLATE, reading_raw=6500)
+    assert above_plate['status'] == 'above full'
+    assert above_plate['warnings']
+
+    above_direct = convert_tank_reading(gas='Oxygen', gauge_type=GAUGE_DIRECT, reading_raw=10.5, full_level_litres=10000)
+    assert above_direct['status'] == 'above full'
+    assert above_direct['_litres'] == pytest.approx(10500.0, abs=0.01)
+
+
+def test_chart_integrity_strictly_increasing_and_regular_steps():
+    """Verify litres strictly increase and interior 400-mmWC steps are within 1% of usual step."""
+    usual_steps = {'Nitrogen': 1071.0, 'Oxygen': 759.0, 'Argon': 620.0}
+    for gas, usual in usual_steps.items():
+        rows = CHART_13K17VEN[gas]
+        for i in range(len(rows) - 1):
+            assert rows[i + 1][0] > rows[i][0]
+            assert rows[i + 1][1] > rows[i][1]
+        # Interior 400-mmWC steps after first row (from 800..4000 / 6000 / 7600)
+        for i in range(1, len(rows) - 2):
+            dm = rows[i + 1][0] - rows[i][0]
+            dl = rows[i + 1][1] - rows[i][1]
+            assert dm == 400.0
+            assert abs(dl - usual) / usual <= 0.01, f"{gas} step {rows[i]}->{rows[i+1]} delta {dl} vs {usual}"
+
+
+def test_ist_date_at_0030():
+    """At 00:30 IST (19:00 UTC previous day), IST today must already be the new calendar day."""
+    utc_dt = datetime(2026, 11, 27, 19, 0, 0, tzinfo=timezone.utc)
+    assert get_ist_today(utc_dt) == date(2026, 11, 28)
+
+
+def test_daily_unique_batch_partial_test_flag_roles_and_no_litres(tank_client):
+    """Test one-per-day Update, partial batch save, test exclusion, route roles, and no litres in responses."""
+    # Unauthenticated blocked
+    assert tank_client.get('/tanks/entry').status_code == 302
+    assert tank_client.get('/api/tanks/active_list').status_code == 401
+
+    # Admin creates fake tanks
+    with tank_client.session_transaction() as sess:
+        sess['user'] = {'username': 'adm1', 'role': 'owner', 'name': 'Admin'}
+    tank_client.post('/admin/tank_levels/tanks/create', data={
+        'name': 'Fake-N2', 'gas': 'Nitrogen', 'gauge_type': GAUGE_PLATE,
+        'chart_model': '13K17VEN', 'default_pressure_unit': 'kg/cm2', 'display_order': 1
+    })
+    tank_client.post('/admin/tank_levels/tanks/create', data={
+        'name': 'Fake-O2', 'gas': 'Oxygen', 'gauge_type': GAUGE_DIRECT,
+        'full_level_litres': '10000', 'default_pressure_unit': 'bar', 'display_order': 2
+    })
+    t_n2 = TankLevelTank.query.filter_by(name='Fake-N2').first()
+    t_o2 = TankLevelTank.query.filter_by(name='Fake-O2').first()
+
+    # Worker role checks
+    with tank_client.session_transaction() as sess:
+        sess['user'] = {'username': 'drv1', 'role': 'driver', 'name': 'Driver'}
+    assert tank_client.get('/tanks/entry').status_code == 200
+    assert tank_client.get('/admin/tanks').status_code in (302, 403)
+    assert tank_client.get('/admin/tanks/export').status_code in (302, 403)
+    assert tank_client.post('/admin/tank_levels/tanks/delete', data={'tank_id': t_n2.id}).status_code in (302, 403)
+
+    # One reading per day + Update it
+    r1 = tank_client.post('/api/tanks/reading/save', json={
+        'tank_id': t_n2.id, 'reading_date': '2026-11-20', 'reading': 2900, 'pressure': 8.5
+    })
+    assert r1.status_code == 200 and r1.get_json()['success'] is True
+
+    r_dup = tank_client.post('/api/tanks/reading/save', json={
+        'tank_id': t_n2.id, 'reading_date': '2026-11-20', 'reading': 2800
+    })
+    assert r_dup.get_json()['requires_update_confirmation'] is True
+
+    r_upd = tank_client.post('/api/tanks/reading/save', json={
+        'tank_id': t_n2.id, 'reading_date': '2026-11-20', 'reading': 2900, 'allow_update': True
+    })
+    assert r_upd.get_json()['success'] is True
+
+    # Test reading excluded from net change
+    r_test = tank_client.post('/api/tanks/reading/save', json={
+        'tank_id': t_n2.id, 'reading_date': '2026-11-21', 'reading': 3200
+    })
+    test_id = r_test.get_json()['reading']['id']
+    with tank_client.session_transaction() as sess:
+        sess['user'] = {'username': 'adm1', 'role': 'owner', 'name': 'Admin'}
+    tank_client.post(f'/admin/tanks/reading/{test_id}/toggle-test', json={})
+
+    r_next = tank_client.post('/api/tanks/reading/save', json={
+        'tank_id': t_n2.id, 'reading_date': '2026-11-22', 'reading': 2100
+    })
+    d_next = r_next.get_json()['reading']
+    assert d_next['days_since'] == 2
+    assert d_next['change_label'] == 'Net decrease in period'
+    assert d_next['change_kg'] == pytest.approx(-1731.5, abs=0.2)
+
+    # Batch save with one bad row -> good row saves
+    r_batch = tank_client.post('/api/tanks/readings/batch-save', json={
+        'reading_date': '2026-11-22',
+        'readings': [
+            {'tank_id': t_o2.id, 'reading': 4.3, 'pressure': 5.0},
+            {'tank_id': t_n2.id, 'reading': -10},
+        ]
+    })
+    bd = r_batch.get_json()
+    assert bd['saved_count'] == 1 and bd['failed_count'] == 1
+
+    # No litres key in any API response or Excel export
+    r_calc = tank_client.post('/api/tanks/calculate', json={'tank_id': t_n2.id, 'reading': 2900})
+    r_list = tank_client.get('/api/tanks/active_list?date=2026-11-22')
+    for payload in (r1.get_json(), r_next.get_json(), bd, r_calc.get_json(), r_list.get_json()):
+        assert not (_collect_keys(payload) & {'litres', '_litres', 'full_level_litres'})
+
+    r_exp = tank_client.get('/admin/tanks/export')
+    wb = load_workbook(BytesIO(r_exp.data))
+    hdrs = [c.value for c in wb.active[1]]
+    assert not any('litre' in str(h).lower() for h in hdrs)
+    assert 'Test Flag' in hdrs

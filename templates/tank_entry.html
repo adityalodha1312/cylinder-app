@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0F6E56">
+  <title>Daily Tank Entry — Cylinder Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green-50:  #E1F5EE;
+      --green-100: #d1fae5;
+      --green-500: #1D9E75;
+      --green-700: #0F6E56;
+      --green-900: #04342C;
+      --gray-bg:   #f7f8f6;
+      --gray-bd:   #d8d9d4;
+      --gray-text: #5F5E5A;
+      --dark-text: #2C2C2A;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--gray-bg);
+      color: var(--dark-text);
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* Top bar */
+    .te-topbar {
+      background: var(--green-700);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .te-top-title { font-size: 16px; font-weight: 700; line-height: 1.2; }
+    .te-top-sub { font-size: 11px; color: #d1fae5; }
+    .te-top-actions { display: flex; align-items: center; gap: 8px; }
+    .te-btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 12px;
+      border-radius: 8px; border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.12); color: #fff;
+      text-decoration: none; font-size: 13px; font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .te-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 12px 104px;
+    }
+
+    /* Date + Status Strip */
+    .te-controls {
+      background: #fff;
+      border: 1px solid var(--gray-bd);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .te-date-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+    }
+    .te-date-input {
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--gray-bd);
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--dark-text);
+      background: #fff;
+      max-width: 175px;
+    }
+    .te-btn-yest {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1.5px solid var(--green-700);
+      background: #fff;
+      color: var(--green-700);
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .te-btn-yest.active { background: var(--green-50); }
+    .te-progress-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--green-50);
+      color: var(--green-700);
+      border: 1px solid #a7f3d0;
+      white-space: nowrap;
+    }
+
+    /* Not reported strip */
+    .te-pending-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #92400e;
+    }
+    .te-pending-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+    }
+    .te-pending-chip {
+      background: #fef3c7; border: 1px solid #fcd34d;
+      padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+
+    /* Gas pills */
+    .gas-pill {
+      display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .gas-Oxygen   { background: #e0f7fa; color: #00838f; border: 1px solid #b2ebf2; }
+    .gas-Nitrogen { background: #f3e5f5; color: #6a1b9a; border: 1px solid #e1bee7; }
+    .gas-Argon    { background: #e8f0fe; color: #1a73e8; border: 1px solid #d2e3fc; }
+
+    /* Empty state */
+    .te-empty {
+      background: #fff; border: 1.5px dashed var(--gray-bd); border-radius: 14px;
+      padding: 36px 16px; text-align: center; margin-top: 12px;
+    }
+    .te-manage-link {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 18px; margin-top: 14px;
+      background: var(--green-700); color: #fff; border-radius: 10px;
+      text-decoration: none; font-weight: 700; font-size: 14px;
+    }
+
+    /* Phone cards (< 768px) */
+    .te-mobile-list { display: flex; flex-direction: column; gap: 10px; }
+    .te-pc-wrap { display: none; }
+
+    .te-card {
+      background: #fff;
+      border: 1.5px solid var(--gray-bd);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .te-card.is-saved { border-color: #86efac; }
+    .te-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .te-tank-name { font-size: 15.5px; font-weight: 700; color: var(--dark-text); }
+    .te-last-line { font-size: 12px; color: var(--gray-text); margin-bottom: 8px; }
+    .te-hint { font-size: 11.5px; color: #0369a1; font-weight: 600; margin-bottom: 8px; }
+
+    .te-inputs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .te-fld-lbl { display: block; font-size: 11px; font-weight: 700; color: var(--gray-text); margin-bottom: 4px; text-transform: uppercase; }
+    .te-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--gray-bd);
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--dark-text);
+      background: #fff;
+    }
+    .te-input:focus, .te-unit-sel:focus { outline: none; border-color: var(--green-700); }
+    .te-pressure-grp { display: flex; align-items: stretch; min-width: 0; }
+    .te-pressure-grp .te-input { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none; min-width: 0; flex: 1 1 auto; }
+    .te-unit-sel {
+      min-height: 44px;
+      padding: 4px 4px;
+      border: 1.5px solid var(--gray-bd);
+      border-top-right-radius: 8px;
+      border-bottom-right-radius: 8px;
+      background: #f3f4f6;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--dark-text);
+      max-width: 86px;
+    }
+
+    .te-live-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .te-live-metrics {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .te-live-vals { font-weight: 800; color: var(--green-900); font-size: 14.5px; }
+    .te-live-chg { font-size: 12px; font-weight: 600; color: var(--green-700); }
+    .te-warn {
+      margin-top: 6px; padding: 6px 8px; border-radius: 6px;
+      font-size: 12px; font-weight: 600;
+      background: #fffbeb; color: #92400e; border: 1px solid #fde68a;
+    }
+    .te-warn.err { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+    .te-update-row {
+      margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 6px 8px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; font-size: 12px; color: #92400e;
+    }
+    .te-update-btn {
+      min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1.5px solid #d97706;
+      background: #fff; color: #92400e; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .te-update-btn.armed { background: #d97706; color: #fff; }
+
+    /* Sticky bottom bar (Phone) */
+    .te-sticky-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(255,255,255,0.97);
+      border-top: 1.5px solid var(--gray-bd);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      z-index: 50;
+      box-shadow: 0 -4px 14px rgba(0,0,0,0.08);
+    }
+    .te-save-btn {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 10px;
+      border: none;
+      background: var(--green-700);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .te-save-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Summary banner */
+    .te-summary-box {
+      background: #fff; border: 1.5px solid #86efac; border-radius: 12px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .te-summary-box.has-err { border-color: #fca5a5; }
+    .te-summary-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 6px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px;
+    }
+    .te-summary-item:last-child { border-bottom: none; }
+
+    /* PC table (>= 768px) */
+    @media (min-width: 768px) {
+      .te-mobile-list { display: none; }
+      .te-sticky-bar { display: none; }
+      .te-wrap { padding: 20px 20px 40px; }
+      .te-pc-wrap {
+        display: block;
+        background: #fff;
+        border: 1px solid var(--gray-bd);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .te-pc-table { width: 100%; border-collapse: collapse; }
+      .te-pc-table th {
+        background: var(--green-50); color: var(--green-900);
+        text-align: left; font-size: 12.5px; font-weight: 700;
+        padding: 11px 12px; border-bottom: 1.5px solid var(--gray-bd);
+      }
+      .te-pc-table td {
+        padding: 10px 12px; border-bottom: 1px solid #eeeee9; vertical-align: middle; font-size: 13.5px;
+      }
+      .te-pc-footer {
+        padding: 14px; background: #fafbfa; border-top: 1px solid var(--gray-bd);
+        display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+      }
+      .te-pc-save-btn {
+        min-height: 44px; padding: 0 22px; border-radius: 10px; border: none;
+        background: var(--green-700); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+      }
+      .te-pc-save-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    }
+  </style>
+</head>
+<body>
+  <header class="te-topbar">
+    <div>
+      <div class="te-top-title">Daily Tank Readings</div>
+      <div class="te-top-sub">{{ user.name or user.username }}</div>
+    </div>
+    <div class="te-top-actions">
+      {% if user and user.role in ('manager', 'owner') %}
+        <a href="/admin/tanks" class="te-btn-ghost">Reports &amp; Setup</a>
+      {% else %}
+        <a href="/scan" class="te-btn-ghost">Scan App</a>
+      {% endif %}
+      <a href="/logout" class="te-btn-ghost">Logout</a>
+    </div>
+  </header>
+
+  <main class="te-wrap">
+    <section class="te-controls">
+      <div class="te-date-group">
+        <label for="te-date" style="font-size:13px; font-weight:700; color:var(--gray-text);">Date</label>
+        <input type="date" id="te-date" class="te-date-input" value="{{ today_str }}" max="{{ today_str }}">
+        <button type="button" id="te-yest-btn" class="te-btn-yest" onclick="setYesterday()">Yesterday</button>
+      </div>
+      <div class="te-progress-pill" id="te-progress-pill">Loading...</div>
+    </section>
+
+    <section id="te-pending-box" class="te-pending-box" style="display:none;">
+      <strong>Not reported yet today:</strong>
+      <div id="te-pending-chips" class="te-pending-chips"></div>
+    </section>
+
+    <section id="te-summary-box" class="te-summary-box" style="display:none;"></section>
+
+    <section id="te-empty" class="te-empty" style="display:none;">
+      <div style="font-size:16px; font-weight:700; color:var(--dark-text);">No tanks set up yet</div>
+      <div style="font-size:13px; color:var(--gray-text); margin-top:4px;">Active storage tanks configured by an admin will appear here.</div>
+      {% if user and user.role in ('manager', 'owner') %}
+        <a href="/admin/tanks?tab=setup" class="te-manage-link">Manage tanks</a>
+      {% endif %}
+    </section>
+
+    <!-- Phone card list (< 768px) -->
+    <section id="te-mobile-list" class="te-mobile-list"></section>
+
+    <!-- PC table (>= 768px) -->
+    <section id="te-pc-wrap" class="te-pc-wrap" style="display:none;">
+      <table class="te-pc-table">
+        <thead>
+          <tr>
+            <th>Tank</th>
+            <th>Gas</th>
+            <th>Reading</th>
+            <th>Pressure &amp; Unit</th>
+            <th>Live kg</th>
+            <th>Live SM&sup3;</th>
+            <th>Status / Change</th>
+          </tr>
+        </thead>
+        <tbody id="te-pc-tbody"></tbody>
+      </table>
+      <div class="te-pc-footer">
+        <button type="button" id="te-pc-save-btn" class="te-pc-save-btn" onclick="saveAllReadings()">Save all readings</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="te-sticky-bar" class="te-sticky-bar" style="display:none;">
+    <button type="button" id="te-mob-save-btn" class="te-save-btn" onclick="saveAllReadings()">Save 0 readings</button>
+  </div>
+
+  <script>
+    const IST_TODAY = {{ today_str | tojson }};
+    const IST_YESTERDAY = {{ yesterday_str | tojson }};
+    const PRESSURE_UNITS = ['kg/cm2', 'bar', 'psi'];
+
+    const state = {
+      tanks: [],
+      inputs: {},   // tankId -> { reading, pressure, pressure_unit, allowUpdate, calc, calcTimer }
+      isSaving: false
+    };
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtNum(v, decimals = 1) {
+      if (v == null || isNaN(v)) return '--';
+      return Number(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function ensureInput(t) {
+      if (!state.inputs[t.id]) {
+        const r = t.reading;
+        state.inputs[t.id] = {
+          reading: r && r.gauge_reading != null ? String(r.gauge_reading) : '',
+          pressure: r && r.pressure_value != null ? String(r.pressure_value) : '',
+          pressure_unit: (r && r.pressure_unit) || t.default_pressure_unit || 'kg/cm2',
+          allowUpdate: false,
+          calc: r ? {
+            status: r.status,
+            kg: r.kg,
+            sm3: r.sm3,
+            warnings: [],
+            net_change: {
+              change_kg: r.change_kg,
+              days_since: r.days_since,
+              per_day_avg: r.per_day_avg,
+              change_label: r.change_label
+            }
+          } : null
+        };
+      }
+      return state.inputs[t.id];
+    }
+
+    function setYesterday() {
+      const el = document.getElementById('te-date');
+      el.value = IST_YESTERDAY;
+      document.getElementById('te-yest-btn').classList.add('active');
+      state.inputs = {};
+      loadTanks(el.value);
+    }
+
+    async function loadTanks(dateStr) {
+      const pill = document.getElementById('te-progress-pill');
+      pill.textContent = 'Loading...';
+      document.getElementById('te-yest-btn').classList.toggle('active', dateStr === IST_YESTERDAY);
+      try {
+        const res = await fetch(`/api/tanks/active_list?date=${encodeURIComponent(dateStr)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          pill.textContent = data.error || 'Unavailable';
+          return;
+        }
+        state.tanks = data.tanks || [];
+        state.inputs = {};
+        state.tanks.forEach(ensureInput);
+        renderAll(data);
+      } catch (e) {
+        pill.textContent = 'Offline error';
+      }
+    }
+
+    function renderAll(meta) {
+      const total = state.tanks.length;
+      const done = state.tanks.filter(t => t.reported_today).length;
+      document.getElementById('te-progress-pill').textContent = `${done} of ${total} reported`;
+
+      const pendBox = document.getElementById('te-pending-box');
+      const pendChips = document.getElementById('te-pending-chips');
+      const notRep = state.tanks.filter(t => !t.reported_today);
+      if (total > 0 && notRep.length > 0) {
+        pendBox.style.display = 'block';
+        pendChips.innerHTML = notRep.map(t => `<span class="te-pending-chip">${esc(t.name)} (${esc(t.gas)})</span>`).join('');
+      } else {
+        pendBox.style.display = 'none';
+      }
+
+      const emptyEl = document.getElementById('te-empty');
+      const mobList = document.getElementById('te-mobile-list');
+      const pcWrap = document.getElementById('te-pc-wrap');
+      const stickyBar = document.getElementById('te-sticky-bar');
+
+      if (total === 0) {
+        emptyEl.style.display = 'block';
+        mobList.innerHTML = '';
+        pcWrap.style.display = 'none';
+        stickyBar.style.display = 'none';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      pcWrap.style.display = '';
+      stickyBar.style.display = '';
+      renderMobileCards();
+      renderPcTable();
+      updateSaveButtonLabels();
+    }
+
+    function formatLastLine(t) {
+      if (!t.last_valid) return 'Last: No previous reading';
+      const lv = t.last_valid;
+      return `Last: ${fmtNum(lv.kg, 0)} kg, ${esc(lv.reading_date_short)} (${lv.days_ago} day${lv.days_ago === 1 ? '' : 's'} ago)`;
+    }
+
+    function renderCalcHtml(t, st) {
+      const c = st.calc;
+      if (!c) return '<span style="color:var(--gray-text);">Enter reading for live kg &amp; SM&sup3;</span>';
+      if (c.status === 'error') {
+        return `<div class="te-warn err">${esc(c.error || 'Invalid reading')}</div>`;
+      }
+      const kgTxt = c.kg != null ? `${fmtNum(c.kg, 1)} kg` : 'None';
+      const sm3Txt = c.sm3 != null ? `${fmtNum(c.sm3, 1)} SM&sup3;` : 'None';
+      let chgTxt = '';
+      if (c.net_change && c.net_change.change_kg != null) {
+        const sign = c.net_change.change_kg > 0 ? '+' : '';
+        chgTxt = `${esc(c.net_change.change_label)}: ${sign}${fmtNum(c.net_change.change_kg, 1)} kg (${c.net_change.days_since}d, ${sign}${fmtNum(c.net_change.per_day_avg, 1)} kg/d)`;
+      } else if (c.net_change && c.net_change.change_label) {
+        chgTxt = esc(c.net_change.change_label);
+      }
+      const warnMsgs = [];
+      if (c.status === 'below chart range') warnMsgs.push('Below chart range — no kg or SM3');
+      if (c.status === 'above full') warnMsgs.push('Above full level');
+      if (c.status === 'Full') warnMsgs.push('Full');
+      (c.warnings || []).forEach(w => { if (!warnMsgs.includes(w)) warnMsgs.push(w); });
+      const warnHtml = warnMsgs.length
+        ? `<div class="te-warn ${c.status === 'below chart range' ? 'err' : ''}">${warnMsgs.map(esc).join(' &bull; ')}</div>`
+        : '';
+      return `
+        <div class="te-live-metrics">
+          <span class="te-live-vals">${kgTxt} &middot; ${sm3Txt}</span>
+          ${chgTxt ? `<span class="te-live-chg">${chgTxt}</span>` : ''}
+        </div>
+        ${warnHtml}
+      `;
+    }
+
+    function renderMobileCards() {
+      const box = document.getElementById('te-mobile-list');
+      box.innerHTML = state.tanks.map((t, idx) => {
+        const st = ensureInput(t);
+        const isDirect = t.gauge_type === 'direct_litres';
+        const rUnit = isDirect ? 'L x 1000' : 'mmWC';
+        const unitOpts = PRESSURE_UNITS.map(u => `<option value="${u}" ${st.pressure_unit === u ? 'selected' : ''}>${u}</option>`).join('');
+        return `
+          <div class="te-card ${t.reported_today ? 'is-saved' : ''}" data-tank-card="${t.id}">
+            <div class="te-card-head">
+              <span class="te-tank-name">${esc(t.name)}</span>
+              <span class="gas-pill gas-${esc(t.gas)}">${esc(t.gas)}</span>
+            </div>
+            <div class="te-last-line">${formatLastLine(t)}</div>
+            ${t.hint ? `<div class="te-hint">${esc(t.hint)}</div>` : ''}
+            <div class="te-inputs-row">
+              <div>
+                <label class="te-fld-lbl">Reading (${rUnit})</label>
+                <input type="text" inputmode="decimal" enterkeyhint="next"
+                  class="te-input" data-mob-reading="${t.id}" data-nav-idx="${idx * 2}"
+                  placeholder="${isDirect ? 'e.g. 4.300' : 'e.g. 2900'}"
+                  value="${esc(st.reading)}"
+                  oninput="onFieldChange(${t.id}, 'reading', this.value, 'mob')"
+                  onkeydown="handleNavKey(event, ${idx * 2}, 'mob')">
+              </div>
+              <div>
+                <label class="te-fld-lbl">Pressure</label>
+                <div class="te-pressure-grp">
+                  <input type="text" inputmode="decimal" enterkeyhint="next"
+                    class="te-input" data-mob-pressure="${t.id}" data-nav-idx="${idx * 2 + 1}"
+                    placeholder="e.g. 8.5"
+                    value="${esc(st.pressure)}"
+                    oninput="onFieldChange(${t.id}, 'pressure', this.value, 'mob')"
+                    onkeydown="handleNavKey(event, ${idx * 2 + 1}, 'mob')">
+                  <select class="te-unit-sel" data-mob-unit="${t.id}" onchange="onFieldChange(${t.id}, 'pressure_unit', this.value, 'mob')">
+                    ${unitOpts}
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="te-live-box" id="mob-live-${t.id}">${renderCalcHtml(t, st)}</div>
+            ${t.reported_today ? `
+              <div class="te-update-row">
+                <span>Saved today (${st.allowUpdate ? 'will update' : 'tap to overwrite'})</span>
+                <button type="button" class="te-update-btn ${st.allowUpdate ? 'armed' : ''}" onclick="toggleAllowUpdate(${t.id})">
+                  ${st.allowUpdate ? 'Updating' : 'Update it'}
+                </button>
+              </div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPcTable() {
+      const tbody = document.getElementById('te-pc-tbody');
+      tbody.innerHTML = state.tanks.map((t, idx) => {
+        const st = ensureInput(t);
+        const isDirect = t.gauge_type === 'direct_litres';
+        const rUnit = isDirect ? 'L x 1000' : 'mmWC';
+        const unitOpts = PRESSURE_UNITS.map(u => `<option value="${u}" ${st.pressure_unit === u ? 'selected' : ''}>${u}</option>`).join('');
+        const c = st.calc;
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:700;">${esc(t.name)}</div>
+              <div style="font-size:11.5px; color:var(--gray-text);">${formatLastLine(t)}</div>
+              ${t.hint ? `<div style="font-size:11.5px; color:#0369a1; font-weight:600;">${esc(t.hint)}</div>` : ''}
+            </td>
+            <td><span class="gas-pill gas-${esc(t.gas)}">${esc(t.gas)}</span></td>
+            <td>
+              <input type="text" inputmode="decimal" class="te-input" style="max-width:140px;"
+                data-pc-reading="${t.id}" data-pc-nav="${idx * 2}"
+                placeholder="${rUnit}" value="${esc(st.reading)}"
+                oninput="onFieldChange(${t.id}, 'reading', this.value, 'pc')"
+                onkeydown="handleNavKey(event, ${idx * 2}, 'pc')">
+            </td>
+            <td>
+              <div class="te-pressure-grp" style="max-width:190px;">
+                <input type="text" inputmode="decimal" class="te-input"
+                  data-pc-pressure="${t.id}" data-pc-nav="${idx * 2 + 1}"
+                  placeholder="Optional" value="${esc(st.pressure)}"
+                  oninput="onFieldChange(${t.id}, 'pressure', this.value, 'pc')"
+                  onkeydown="handleNavKey(event, ${idx * 2 + 1}, 'pc')">
+                <select class="te-unit-sel" data-pc-unit="${t.id}" onchange="onFieldChange(${t.id}, 'pressure_unit', this.value, 'pc')">
+                  ${unitOpts}
+                </select>
+              </div>
+            </td>
+            <td id="pc-kg-${t.id}" style="font-weight:700;">${c && c.kg != null ? fmtNum(c.kg, 1) + ' kg' : '--'}</td>
+            <td id="pc-sm3-${t.id}" style="font-weight:700;">${c && c.sm3 != null ? fmtNum(c.sm3, 1) + ' SM&sup3;' : '--'}</td>
+            <td id="pc-status-${t.id}">
+              ${renderPcStatusCell(t, st)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPcStatusCell(t, st) {
+      const c = st.calc;
+      let html = '';
+      if (c) {
+        if (c.status === 'error') {
+          html += `<div class="te-warn err" style="margin-top:0;">${esc(c.error)}</div>`;
+        } else {
+          html += `<span style="font-weight:700;">${esc(c.status)}</span>`;
+          if (c.net_change && c.net_change.change_kg != null) {
+            const sign = c.net_change.change_kg > 0 ? '+' : '';
+            html += `<div style="font-size:11.5px; color:var(--green-700);">${esc(c.net_change.change_label)}: ${sign}${fmtNum(c.net_change.change_kg, 1)} kg (${c.net_change.days_since}d)</div>`;
+          }
+        }
+      }
+      if (t.reported_today) {
+        html += `<div style="margin-top:4px;"><button type="button" class="te-update-btn ${st.allowUpdate ? 'armed' : ''}" style="min-height:36px; font-size:12px;" onclick="toggleAllowUpdate(${t.id})">${st.allowUpdate ? 'Updating' : 'Update it'}</button></div>`;
+      }
+      return html || '<span style="color:var(--gray-text);">—</span>';
+    }
+
+    function toggleAllowUpdate(tankId) {
+      const st = state.inputs[tankId];
+      if (!st) return;
+      st.allowUpdate = !st.allowUpdate;
+      renderMobileCards();
+      renderPcTable();
+    }
+
+    function onFieldChange(tankId, field, value, source) {
+      const st = state.inputs[tankId];
+      if (!st) return;
+      st[field] = value;
+      // Sync opposite view input cleanly
+      const opp = source === 'mob' ? 'pc' : 'mob';
+      const el = document.querySelector(`[data-${opp}-${field === 'pressure_unit' ? 'unit' : field}="${tankId}"]`);
+      if (el && el.value !== value) el.value = value;
+
+      updateSaveButtonLabels();
+      if (st.calcTimer) clearTimeout(st.calcTimer);
+      st.calcTimer = setTimeout(() => runPreview(tankId), 150);
+    }
+
+    async function runPreview(tankId) {
+      const t = state.tanks.find(x => x.id === tankId);
+      const st = state.inputs[tankId];
+      if (!t || !st) return;
+      if (!st.reading.trim()) {
+        st.calc = null;
+        updateLiveBoxes(t, st);
+        return;
+      }
+      try {
+        const res = await fetch('/api/tanks/calculate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tank_id: t.id,
+            reading: st.reading,
+            pressure: st.pressure,
+            pressure_unit: st.pressure_unit,
+            reading_date: document.getElementById('te-date').value
+          })
+        });
+        st.calc = await res.json();
+      } catch (e) {
+        st.calc = { status: 'error', error: 'Preview failed' };
+      }
+      updateLiveBoxes(t, st);
+    }
+
+    function updateLiveBoxes(t, st) {
+      const mobBox = document.getElementById(`mob-live-${t.id}`);
+      if (mobBox) mobBox.innerHTML = renderCalcHtml(t, st);
+      const pcKg = document.getElementById(`pc-kg-${t.id}`);
+      const pcSm3 = document.getElementById(`pc-sm3-${t.id}`);
+      const pcSt = document.getElementById(`pc-status-${t.id}`);
+      if (pcKg) pcKg.textContent = st.calc && st.calc.kg != null ? `${fmtNum(st.calc.kg, 1)} kg` : '--';
+      if (pcSm3) pcSm3.innerHTML = st.calc && st.calc.sm3 != null ? `${fmtNum(st.calc.sm3, 1)} SM&sup3;` : '--';
+      if (pcSt) pcSt.innerHTML = renderPcStatusCell(t, st);
+    }
+
+    function handleNavKey(ev, navIdx, mode) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      const attr = mode === 'mob' ? 'data-nav-idx' : 'data-pc-nav';
+      const next = document.querySelector(`[${attr}="${navIdx + 1}"]`);
+      if (next) next.focus();
+    }
+
+    function countReadyToSave() {
+      return state.tanks.filter(t => {
+        const st = state.inputs[t.id];
+        return st && st.reading.trim() !== '';
+      }).length;
+    }
+
+    function updateSaveButtonLabels() {
+      const n = countReadyToSave();
+      const mobBtn = document.getElementById('te-mob-save-btn');
+      const pcBtn = document.getElementById('te-pc-save-btn');
+      if (mobBtn) mobBtn.textContent = state.isSaving ? 'Saving...' : `Save ${n} reading${n === 1 ? '' : 's'}`;
+      if (pcBtn) pcBtn.textContent = state.isSaving ? 'Saving...' : 'Save all readings';
+    }
+
+    async function saveAllReadings() {
+      if (state.isSaving) return;
+      const dateStr = document.getElementById('te-date').value;
+      const payloadRows = [];
+      state.tanks.forEach(t => {
+        const st = state.inputs[t.id];
+        if (!st || !st.reading.trim()) return;
+        payloadRows.push({
+          tank_id: t.id,
+          reading: st.reading,
+          pressure: st.pressure,
+          pressure_unit: st.pressure_unit,
+          allow_update: Boolean(st.allowUpdate || !t.reported_today)
+        });
+      });
+
+      const sumBox = document.getElementById('te-summary-box');
+      if (payloadRows.length === 0) {
+        sumBox.style.display = 'block';
+        sumBox.className = 'te-summary-box has-err';
+        sumBox.innerHTML = '<strong style="color:#991b1b;">Enter at least one tank reading before saving.</strong>';
+        return;
+      }
+
+      state.isSaving = true;
+      document.getElementById('te-mob-save-btn').disabled = true;
+      document.getElementById('te-pc-save-btn').disabled = true;
+      updateSaveButtonLabels();
+
+      try {
+        const res = await fetch('/api/tanks/readings/batch-save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reading_date: dateStr,
+            readings: payloadRows
+          })
+        });
+        const data = await res.json();
+        const results = data.results || [];
+        let hasErr = results.some(r => !r.success);
+        sumBox.style.display = 'block';
+        sumBox.className = 'te-summary-box' + (hasErr ? ' has-err' : '');
+        sumBox.innerHTML = `
+          <div style="font-weight:800; margin-bottom:6px; color:${hasErr ? '#92400e' : '#166534'};">
+            Saved ${data.saved_count || 0} reading(s)${data.failed_count ? `, ${data.failed_count} need attention` : ''}
+          </div>
+          ${results.map(r => {
+            if (r.success && r.reading) {
+              const rr = r.reading;
+              const kg = rr.kg != null ? fmtNum(rr.kg, 1) + ' kg' : 'Below chart';
+              const sm3 = rr.sm3 != null ? fmtNum(rr.sm3, 1) + ' SM&sup3;' : '—';
+              const chg = rr.change_kg != null ? `${rr.change_kg > 0 ? '+' : ''}${fmtNum(rr.change_kg, 1)} kg (${rr.change_label})` : (rr.change_label || '');
+              return `<div class="te-summary-item"><strong>${esc(r.tank_name)}</strong><span>${kg} &middot; ${sm3}${chg ? ' &middot; ' + esc(chg) : ''}</span></div>`;
+            }
+            if (r.requires_update_confirmation) {
+              return `<div class="te-summary-item" style="color:#92400e;"><strong>${esc(r.tank_name)}</strong><span>Already saved today — <button type="button" class="te-update-btn" style="min-height:36px;" onclick="armAndRetry(${r.tank_id})">Update it</button></span></div>`;
+            }
+            return `<div class="te-summary-item" style="color:#991b1b;"><strong>${esc(r.tank_name || ('Tank #' + r.tank_id))}</strong><span>${esc(r.error || 'Error')}</span></div>`;
+          }).join('')}
+        `;
+        if ((data.saved_count || 0) > 0) {
+          // Reload fresh server state while preserving any unsaved error input
+          const savedIds = new Set(results.filter(r => r.success).map(r => r.tank_id));
+          const preserved = {};
+          Object.keys(state.inputs).forEach(k => {
+            if (!savedIds.has(Number(k))) preserved[k] = state.inputs[k];
+          });
+          await loadTanks(dateStr);
+          Object.keys(preserved).forEach(k => {
+            if (state.inputs[k] && preserved[k].reading) state.inputs[k] = preserved[k];
+          });
+          renderMobileCards();
+          renderPcTable();
+        }
+      } catch (e) {
+        sumBox.style.display = 'block';
+        sumBox.className = 'te-summary-box has-err';
+        sumBox.innerHTML = `<strong style="color:#991b1b;">Network error: ${esc(e.message)}</strong>`;
+      } finally {
+        state.isSaving = false;
+        document.getElementById('te-mob-save-btn').disabled = false;
+        document.getElementById('te-pc-save-btn').disabled = false;
+        updateSaveButtonLabels();
+      }
+    }
+
+    function armAndRetry(tankId) {
+      if (state.inputs[tankId]) {
+        state.inputs[tankId].allowUpdate = true;
+      }
+      saveAllReadings();
+    }
+
+    document.getElementById('te-date').addEventListener('change', function() {
+      loadTanks(this.value || IST_TODAY);
+    });
+    document.addEventListener('DOMContentLoaded', function() {
+      loadTanks(document.getElementById('te-date').value || IST_TODAY);
+    });
+  </script>
+</body>
+</html>

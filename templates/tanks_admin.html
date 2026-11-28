@@ -1,1193 +1,659 @@
 {% extends "admin_base.html" %}
 
-{% block title %}Tanks & Level Reporting — Noble Air Gases{% endblock %}
+{% block title %}Tanks — Reports & Setup{% endblock %}
 
 {% block head %}
-<!-- Chart.js for Trend Graph -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  .tanks-tabs {
-    display: flex;
-    gap: 8px;
-    border-bottom: 2px solid #e5e7eb;
-    margin-bottom: 20px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+  .tk-wrap { max-width: 1200px; margin: 0 auto; overflow-x: hidden; }
+  .tk-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
   }
-  .tab-btn {
-    padding: 10px 18px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #4b5563;
-    border: none;
-    background: none;
-    border-bottom: 3px solid transparent;
-    cursor: pointer;
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: all 0.15s ease;
-  }
-  .tab-btn:hover {
-    color: #0F6E56;
-  }
-  .tab-btn.active {
-    color: #0F6E56;
-    border-bottom-color: #0F6E56;
+  .tk-title { font-size: 20px; font-weight: 700; color: var(--green-900); margin: 0; }
+  .tk-entry-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0 16px; border-radius: 10px;
+    background: var(--green-700); color: #fff; text-decoration: none;
+    font-size: 14px; font-weight: 700;
   }
 
-  .kpi-grid {
+  .tk-tabs {
+    display: flex; gap: 8px; border-bottom: 2px solid var(--gray-bd); margin-bottom: 14px;
+  }
+  .tk-tab {
+    min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center;
+    font-size: 14px; font-weight: 700; text-decoration: none; color: var(--gray-text);
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+  }
+  .tk-tab.active { color: var(--green-700); border-bottom-color: var(--green-700); }
+
+  /* 3 compact KPI cards in ONE row even at 360px */
+  .tk-kpi-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 14px;
-    margin-bottom: 20px;
-  }
-  .kpi-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 16px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  }
-  .kpi-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: #6b7280;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-  }
-  .kpi-val {
-    font-size: 24px;
-    font-weight: 800;
-    color: #111827;
-    margin-top: 4px;
-  }
-
-  /* Table styling */
-  .tanks-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    background: #ffffff;
-    margin-bottom: 24px;
-  }
-  .tanks-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-    text-align: left;
-  }
-  .tanks-table th {
-    background: #f9fafb;
-    padding: 12px 14px;
-    font-weight: 700;
-    color: #374151;
-    border-bottom: 1px solid #e5e7eb;
-    white-space: nowrap;
-    text-transform: none !important;
-    letter-spacing: normal !important;
-  }
-  .tanks-table td {
-    padding: 12px 14px;
-    border-bottom: 1px solid #f3f4f6;
-    color: #1f2937;
-    vertical-align: middle;
-  }
-  .tanks-table tr:last-child td {
-    border-bottom: none;
-  }
-  .tanks-table tr:hover td {
-    background: #fbfbfa;
-  }
-
-  .status-pill {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-  .status-ok { background: #dcfce7; color: #15803d; }
-  .status-below { background: #fee2e2; color: #b91c1c; }
-  .status-above { background: #fef3c7; color: #b45309; }
-
-  /* Mobile card adaptations */
-  @media (max-width: 768px) {
-    .mobile-cards-only {
-      display: block !important;
-    }
-    .desktop-table-only {
-      display: none !important;
-    }
-  }
-  @media (min-width: 769px) {
-    .mobile-cards-only {
-      display: none !important;
-    }
-    .desktop-table-only {
-      display: block !important;
-    }
-  }
-
-  .mobile-reading-card {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
     margin-bottom: 12px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .tk-kpi {
+    background: #fff; border: 1px solid var(--gray-bd); border-radius: 10px;
+    padding: 10px 8px; min-width: 0;
+  }
+  .tk-kpi-lbl { font-size: 10.5px; font-weight: 700; color: var(--gray-text); text-transform: uppercase; line-height: 1.2; }
+  .tk-kpi-val { font-size: 16px; font-weight: 800; color: var(--dark-text); margin-top: 3px; word-break: break-word; }
+
+  /* Filter collapsible */
+  .tk-card {
+    background: #fff; border: 1px solid var(--gray-bd); border-radius: 12px;
+    padding: 12px; margin-bottom: 12px;
+  }
+  .tk-filter-summary {
+    min-height: 44px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; font-weight: 700; cursor: pointer; list-style: none;
+  }
+  .tk-filter-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px; margin-top: 10px;
+  }
+  .tk-lbl { display: block; font-size: 11px; font-weight: 700; color: var(--gray-text); margin-bottom: 4px; text-transform: uppercase; }
+  .tk-inp, .tk-sel {
+    width: 100%; min-height: 44px; padding: 8px 10px;
+    border: 1.5px solid var(--gray-bd); border-radius: 8px;
+    font-size: 16px; font-family: inherit; color: var(--dark-text); background: #fff;
+  }
+  .tk-btn {
+    min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1.5px solid var(--gray-bd);
+    background: #fff; color: var(--dark-text); font-size: 14px; font-weight: 700;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .tk-btn-primary { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+  .tk-btn-danger { border-color: #fca5a5; color: #b91c1c; background: #fef2f2; }
+  .tk-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* Chart */
+  .tk-chart-box { position: relative; height: 220px; width: 100%; }
+
+  /* Gas & status pills */
+  .gas-pill {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+  }
+  .gas-Oxygen   { background: #e0f7fa; color: #00838f; }
+  .gas-Nitrogen { background: #f3e5f5; color: #6a1b9a; }
+  .gas-Argon    { background: #e8f0fe; color: #1a73e8; }
+  .test-pill { background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+
+  /* Phone cards vs PC table */
+  .tk-mob-cards { display: flex; flex-direction: column; gap: 10px; }
+  .tk-pc-table-wrap { display: none; }
+  .tk-rcard { background: #fff; border: 1px solid var(--gray-bd); border-radius: 10px; padding: 10px; }
+  .tk-rcard-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tk-rcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12.5px; color: var(--dark-text); }
+
+  /* Setup cards */
+  .tk-setup-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .tk-factors-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .tk-actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  @media (min-width: 768px) {
+    .tk-kpi { padding: 14px 16px; }
+    .tk-kpi-val { font-size: 22px; }
+    .tk-chart-box { height: 280px; }
+    .tk-mob-cards { display: none; }
+    .tk-pc-table-wrap { display: block; overflow-x: auto; }
+    .tk-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tk-table th {
+      background: var(--green-50); color: var(--green-900); font-weight: 700;
+      padding: 10px 8px; border-bottom: 1.5px solid var(--gray-bd); text-align: left;
+      white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    .tk-table td { padding: 9px 8px; border-bottom: 1px solid #eeeee9; white-space: nowrap; }
+    .tk-setup-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+    .tk-factors-grid { grid-template-columns: repeat(3, 1fr); }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="page-container" style="max-width: 1200px; margin: 0 auto; padding: 20px 16px;">
-
-  <!-- Header -->
-  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
-    <div>
-      <h1 class="page-title" style="margin: 0; font-size: 22px; font-weight: 800; color: #0F6E56; display: flex; align-items: center; gap: 10px;">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4" y="2" width="16" height="20" rx="3"></rect>
-          <line x1="4" y1="14" x2="20" y2="14"></line>
-          <line x1="12" y1="6" x2="12" y2="10"></line>
-          <line x1="10" y1="8" x2="14" y2="8"></line>
-        </svg>
-        <span>Storage Tanks &amp; Level Reporting</span>
-      </h1>
-      <p style="margin: 4px 0 0; font-size: 13px; color: #6b7280;">Cryogenic bulk storage tanks (Plate model 13K17VEN) — daily gauge readings, contents &amp; consumption history</p>
-    </div>
+<div class="tk-wrap">
+  <div class="tk-header">
+    <h1 class="tk-title">Daily Tank Levels</h1>
+    <a href="/tanks/entry" class="tk-entry-link">Open Daily Entry</a>
   </div>
 
-  <!-- Tabs Navigation -->
-  <div class="tanks-tabs">
-    <button type="button" id="tab-btn-entry" onclick="switchTab('entry')" class="tab-btn {{ 'active' if active_tab == 'entry' else '' }}">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-      </svg>
-      <span>Daily Tank Entry</span>
-      <span style="font-size: 11px; padding: 1px 7px; border-radius: 10px; background: {{ '#dcfce7' if completed_tanks == total_tanks and total_tanks > 0 else '#e5e7eb' }}; color: {{ '#15803d' if completed_tanks == total_tanks and total_tanks > 0 else '#4b5563' }};">
-        {{ completed_tanks }}/{{ total_tanks }}
-      </span>
-    </button>
-    <button type="button" id="tab-btn-report" onclick="switchTab('report')" class="tab-btn {{ 'active' if active_tab == 'report' else '' }}">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="18" y1="20" x2="18" y2="10"></line>
-        <line x1="12" y1="20" x2="12" y2="4"></line>
-        <line x1="6" y1="20" x2="6" y2="14"></line>
-      </svg>
-      <span>History &amp; Reports</span>
-    </button>
-    <button type="button" id="tab-btn-manage" onclick="switchTab('manage')" class="tab-btn {{ 'active' if active_tab == 'manage' else '' }}">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-      </svg>
-      <span>Tanks &amp; Factors Setup</span>
-    </button>
-  </div>
-
-  <!-- ============================================================== -->
-  <!-- TAB 1: DAILY TANK ENTRY (PC BATCH TABLE / MOBILE CARDS)        -->
-  <!-- ============================================================== -->
-  <div id="tab-panel-entry" class="tab-panel" style="display: {{ 'block' if active_tab == 'entry' else 'none' }};">
-    <!-- Top Filter Bar -->
-    <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <label style="font-size: 13px; font-weight: 700; color: #374151;">Reading Date:</label>
-        <input type="date" id="entry-date-picker" value="{{ target_date_str }}" style="padding: 6px 10px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 14px; font-weight: 600; color: #111827;" onchange="changeEntryDate(this.value)">
-      </div>
-      <div>
-        <span style="font-size: 13px; font-weight: 700; color: {{ '#15803d' if completed_tanks == total_tanks and total_tanks > 0 else '#b45309' }};">
-          {{ 'All tanks recorded for ' ~ target_date_short ~ ' ✓' if completed_tanks == total_tanks and total_tanks > 0 else (total_tanks - completed_tanks) ~ ' tank(s) still pending for ' ~ target_date_short }}
-        </span>
-      </div>
-    </div>
-
-    {% if daily_rows|length == 0 %}
-    <div style="text-align: center; padding: 48px 20px; background: #fff; border: 1px dashed #d1d5db; border-radius: 12px; color: #6b7280;">
-      <div style="margin-bottom: 12px; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: #f3f4f6; color: #6b7280;">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4" y="2" width="16" height="20" rx="3"></rect>
-          <line x1="4" y1="14" x2="20" y2="14"></line>
-          <line x1="12" y1="6" x2="12" y2="10"></line>
-          <line x1="10" y1="8" x2="14" y2="8"></line>
-        </svg>
-      </div>
-      <h3 style="font-size: 16px; font-weight: 700; color: #374151; margin-bottom: 6px;">No storage tanks configured yet</h3>
-      <p style="font-size: 13px; margin-bottom: 16px;">Add your cryogenic storage tanks in the setup tab to start recording daily levels.</p>
-      <button type="button" onclick="switchTab('manage')" class="btn" style="background: #0F6E56; color: #fff; border: none; border-radius: 8px; font-weight: 700; padding: 8px 16px; cursor: pointer;">
-        Add First Tank
-      </button>
-    </div>
-    {% else %}
-
-    <!-- Desktop Batch Table -->
-    <div class="desktop-table-only tanks-table-wrap">
-      <table class="tanks-table" id="pc-batch-table">
-        <thead>
-          <tr>
-            <th>Tank Name</th>
-            <th>Gas</th>
-            <th>Gauge (mmWC)</th>
-            <th>Pressure</th>
-            <th>Unit</th>
-            <th>Liquid (kg)</th>
-            <th>Volume (SM³)</th>
-            <th>Net Change</th>
-            <th>Status / Message</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for item in daily_rows %}
-          {% set t = item.tank %}
-          {% set r = item.reading %}
-          <tr data-tank-id="{{ t.id }}" data-gas="{{ t.gas }}" data-model="{{ item.model_name }}" data-prev-kg="{{ item.prev_reading.kg if item.prev_reading and item.prev_reading.kg is not none else '' }}">
-            <td style="font-weight: 700;">
-              <div>{{ t.name }}</div>
-              <div style="font-size: 11px; color: #6b7280; font-weight: 400;">{{ item.model_name }}</div>
-              {% if item.prev_reading and item.prev_reading.kg is not none %}
-              <div style="font-size: 11px; color: #4b5563; font-weight: 500; margin-top: 2px;">
-                Last: {{ "{:,}".format(item.prev_reading.kg|round|int) }} kg on {{ item.prev_reading.reading_date.strftime('%d %b') }}
-              </div>
-              {% else %}
-              <div style="font-size: 11px; color: #9ca3af; font-weight: 400; margin-top: 2px;">No previous reading</div>
-              {% endif %}
-            </td>
-            <td>
-              <span style="font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #e5e7eb; color: #374151;">
-                {{ t.gas }}
-              </span>
-            </td>
-            <td style="width: 140px;">
-              <input type="number" class="row-mmwc" inputmode="decimal" placeholder="mmWC" value="{{ r.mmwc if r and r.mmwc is not none else '' }}" style="width: 110px; padding: 7px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 15px; font-weight: 700; box-sizing: border-box;" oninput="onPcRowInput(this)">
-            </td>
-            <td style="width: 110px;">
-              <input type="number" class="row-pressure" inputmode="decimal" step="0.1" placeholder="e.g. 8.5" value="{{ r.pressure if r and r.pressure is not none else '' }}" style="width: 90px; padding: 7px 8px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; font-weight: 600;" oninput="onPcRowInput(this)">
-            </td>
-            <td style="width: 100px;">
-              <select class="row-unit" style="padding: 7px 4px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 12px; font-weight: 600; background: #fff;" onchange="onPcRowInput(this)">
-                <option value="kg/cm²" {{ 'selected' if not r or r.pressure_unit == 'kg/cm²' else '' }}>kg/cm²</option>
-                <option value="psi" {{ 'selected' if r and r.pressure_unit == 'psi' else '' }}>psi</option>
-                <option value="bar" {{ 'selected' if r and r.pressure_unit == 'bar' else '' }}>bar</option>
-              </select>
-            </td>
-            <td class="row-kg" style="font-weight: 800; font-size: 15px; color: #064e3b;">
-              {% if r and r.kg is not none %}
-                {% set full_cap = 9391 if t.gas == 'Nitrogen' else (13274 if t.gas == 'Oxygen' else 16191) %}
-                {% set pct_full = ((r.kg / full_cap) * 100)|round|int %}
-                <div>{{ "{:,}".format(r.kg|round|int) ~ " kg" }}</div>
-                <div class="row-pct" style="font-size: 11px; font-weight: 600; color: #047857;">{{ pct_full }}% full</div>
-              {% else %}
-                <div>--</div>
-                <div class="row-pct" style="font-size: 11px; color: #9ca3af;">--</div>
-              {% endif %}
-            </td>
-            <td class="row-sm3" style="font-weight: 800; font-size: 15px; color: #064e3b;">
-              {{ "{:,}".format(r.sm3|round|int) ~ " SM³" if r and r.sm3 is not none else "--" }}
-            </td>
-            <td class="row-change" style="font-size: 12.5px; font-weight: 700; color: #047857;">
-              {{ item.change_label if (r and item.change_label) else "—" }}
-            </td>
-            <td class="row-status">
-              {% if r %}
-                <span class="status-pill status-{{ 'ok' if r.status == 'ok' else ('below' if r.status == 'below_chart' else 'above') }}">
-                  {{ r.status }}
-                </span>
-              {% else %}
-                <span style="font-size: 12px; color: #9ca3af;">Pending</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Mobile Stack Cards -->
-    <div class="mobile-cards-only">
-      {% for item in daily_rows %}
-      {% set t = item.tank %}
-      {% set r = item.reading %}
-      <div class="mobile-reading-card mobile-card-row" data-tank-id="{{ t.id }}" data-gas="{{ t.gas }}" data-model="{{ item.model_name }}" data-prev-kg="{{ item.prev_reading.kg if item.prev_reading and item.prev_reading.kg is not none else '' }}">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-          <div>
-            <div style="font-size: 15px; font-weight: 700; color: #111827;">{{ t.name }}</div>
-            {% if item.prev_reading and item.prev_reading.kg is not none %}
-            <div style="font-size: 11px; color: #4b5563; font-weight: 500; margin-top: 2px;">
-              Last: {{ "{:,}".format(item.prev_reading.kg|round|int) }} kg on {{ item.prev_reading.reading_date.strftime('%d %b') }}
-            </div>
-            {% else %}
-            <div style="font-size: 11px; color: #9ca3af; font-weight: 400; margin-top: 2px;">No previous reading</div>
-            {% endif %}
-          </div>
-          <span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: #e5e7eb; color: #374151;">{{ t.gas }}</span>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+        <div class="tk-card" style="border-color: {{ '#fca5a5' if cat == 'danger' else '#86efac' }}; background: {{ '#fef2f2' if cat == 'danger' else '#f0fdf4' }}; font-weight:600; font-size:13.5px;">
+          {{ msg }}
         </div>
-        <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; margin-bottom: 10px;">
-          <div>
-            <label style="font-size: 11px; color: #6b7280; font-weight: 600;">Gauge (mmWC)</label>
-            <input type="number" class="row-mmwc" inputmode="decimal" placeholder="mmWC" value="{{ r.mmwc if r and r.mmwc is not none else '' }}" style="width: 100%; min-height: 44px; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 16px; font-weight: 700;" oninput="onMobileCardInput(this)">
-          </div>
-          <div>
-            <label style="font-size: 11px; color: #6b7280; font-weight: 600;">Pressure &amp; Unit</label>
-            <div style="display: flex;">
-              <input type="number" class="row-pressure" inputmode="decimal" step="0.1" placeholder="Pres" value="{{ r.pressure if r and r.pressure is not none else '' }}" style="width: 55%; min-height: 44px; padding: 8px 6px; border: 1.5px solid #d1d5db; border-right: none; border-top-left-radius: 6px; border-bottom-left-radius: 6px; font-size: 16px; font-weight: 600;" oninput="onMobileCardInput(this)">
-              <select class="row-unit" style="width: 45%; min-height: 44px; padding: 6px 2px; border: 1.5px solid #d1d5db; border-top-right-radius: 6px; border-bottom-right-radius: 6px; font-size: 11.5px; font-weight: 600; background: #fff;" onchange="onMobileCardInput(this)">
-                <option value="kg/cm²" {{ 'selected' if not r or r.pressure_unit == 'kg/cm²' else '' }}>kg/cm²</option>
-                <option value="psi" {{ 'selected' if r and r.pressure_unit == 'psi' else '' }}>psi</option>
-                <option value="bar" {{ 'selected' if r and r.pressure_unit == 'bar' else '' }}>bar</option>
-              </select>
-            </div>
-          </div>
-        </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; background: #f0fdf4; padding: 8px 12px; border-radius: 8px; font-size: 13px;">
-          <div>
-            <span style="font-size: 11px; color: #6b7280;">Quantity:</span>
-            <span class="row-kg" style="font-weight: 800; color: #064e3b; margin-left: 4px;">
-              {% if r and r.kg is not none %}
-                {% set full_cap = 9391 if t.gas == 'Nitrogen' else (13274 if t.gas == 'Oxygen' else 16191) %}
-                {% set pct_full = ((r.kg / full_cap) * 100)|round|int %}
-                <span>{{ "{:,}".format(r.kg|round|int) ~ " kg" }}</span>
-                <span class="row-pct" style="font-size: 11px; font-weight: 600; color: #047857; margin-left: 4px;">({{ pct_full }}% full)</span>
-              {% else %}
-                <span>--</span>
-              {% endif %}
-            </span>
-            <span class="row-sm3" style="font-size: 11.5px; color: #047857; margin-left: 6px;">{{ "• " ~ "{:,}".format(r.sm3|round|int) ~ " SM³" if r and r.sm3 is not none else "" }}</span>
-          </div>
-          <div class="row-change" style="font-size: 11.5px; font-weight: 700; color: #047857;">{{ item.change_label if (r and item.change_label) else "—" }}</div>
-        </div>
-      </div>
       {% endfor %}
-    </div>
-
-    <!-- Floating Batch Save Bar -->
-    <div style="position: sticky; bottom: 20px; background: #ffffff; border: 2px solid #0F6E56; border-radius: 12px; padding: 14px 20px; box-shadow: 0 4px 20px rgba(15, 110, 86, 0.2); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; z-index: 100;">
-      <div>
-        <div style="font-size: 14px; font-weight: 700; color: #111827;">Ready to commit daily levels?</div>
-        <div style="font-size: 12px; color: #6b7280;">Saves all entered readings for {{ target_date_formatted }}. Bad rows won't block good rows.</div>
-      </div>
-      <button type="button" id="save-all-btn" onclick="saveAllReadings()" style="background: #0F6E56; color: #ffffff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; padding: 10px 24px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-          <polyline points="17 21 17 13 7 13 7 21"></polyline>
-          <polyline points="7 3 7 8 15 8"></polyline>
-        </svg>
-        <span>Save All Readings</span>
-      </button>
-    </div>
-
     {% endif %}
+  {% endwith %}
+
+  <div class="tk-tabs">
+    <a href="/admin/tanks?tab=report" class="tk-tab {{ 'active' if active_tab == 'report' else '' }}">Reports</a>
+    <a href="/admin/tanks?tab=setup" class="tk-tab {{ 'active' if active_tab == 'setup' else '' }}">Setup</a>
   </div>
 
-  <!-- ============================================================== -->
-  <!-- TAB 2: HISTORY & REPORTS                                       -->
-  <!-- ============================================================== -->
-  <div id="tab-panel-report" class="tab-panel" style="display: {{ 'block' if active_tab == 'report' else 'none' }};">
-    <!-- KPI Summary Row -->
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Net decrease</div>
-        <div class="kpi-val" style="color: #b91c1c;">{{ "{:,}".format(total_used_kg) }} kg</div>
-        <div style="font-size: 11.5px; color: #6b7280; margin-top: 4px;">Sum of net daily drops in period</div>
+  {% if active_tab == 'report' %}
+    <!-- 3 Compact KPIs in one row -->
+    <div class="tk-kpi-row">
+      <div class="tk-kpi">
+        <div class="tk-kpi-lbl">Current Stock</div>
+        <div class="tk-kpi-val">{{ "{:,.1f}".format(kpi_current_kg) }} kg</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Net increase</div>
-        <div class="kpi-val" style="color: #15803d;">+{{ "{:,}".format(total_filled_kg) }} kg</div>
-        <div style="font-size: 11.5px; color: #6b7280; margin-top: 4px;">Sum of net tank refills in period</div>
+      <div class="tk-kpi">
+        <div class="tk-kpi-lbl">Net Decrease</div>
+        <div class="tk-kpi-val" style="color:#b91c1c;">{{ "{:,.1f}".format(kpi_decrease_kg) }} kg</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Readings Recorded</div>
-        <div class="kpi-val" style="color: #0F6E56;">{{ report_readings|length }}</div>
-        <div style="font-size: 11.5px; color: #6b7280; margin-top: 4px;">Between {{ from_date_formatted }} and {{ to_date_formatted }}</div>
+      <div class="tk-kpi">
+        <div class="tk-kpi-lbl">Net Increase</div>
+        <div class="tk-kpi-val" style="color:var(--green-700);">+{{ "{:,.1f}".format(kpi_increase_kg) }} kg</div>
       </div>
     </div>
 
-    <!-- Filters & Export Bar -->
-    <form method="GET" action="/admin/tanks" style="background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-      <input type="hidden" name="tab" value="report">
-      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <div>
-          <label style="font-size: 11.5px; font-weight: 700; color: #6b7280;">From:</label>
-          <input type="date" name="from_date" value="{{ from_date_str }}" style="padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px;">
-        </div>
-        <div>
-          <label style="font-size: 11.5px; font-weight: 700; color: #6b7280;">To:</label>
-          <input type="date" name="to_date" value="{{ to_date_str }}" style="padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px;">
-        </div>
-        <div>
-          <label style="font-size: 11.5px; font-weight: 700; color: #6b7280;">Tank:</label>
-          <select name="tank_id" style="padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px;">
-            <option value="">All Storage Tanks</option>
-            {% for t in all_tanks %}
-            <option value="{{ t.id }}" {{ 'selected' if filter_tank_id == (t.id|string) else '' }}>{{ t.name }} ({{ t.gas }})</option>
-            {% endfor %}
-          </select>
-        </div>
-        <button type="submit" style="padding: 7px 14px; background: #0F6E56; color: #fff; border: none; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer;">
-          Apply Filters
-        </button>
-      </div>
-      <div>
-        <a href="/admin/tanks/export?from_date={{ from_date_str }}&to_date={{ to_date_str }}&tank_id={{ filter_tank_id }}" style="padding: 7px 14px; background: #166534; color: #fff; border-radius: 6px; font-weight: 700; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Export to Excel</span>
-        </a>
-      </div>
-    </form>
-
-    <!-- Chart Container -->
-    <div style="background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin-bottom: 24px;">
-      <h3 style="margin: 0 0 14px; font-size: 15px; font-weight: 700; color: #111827;">Liquid Contents Trend (kg over time)</h3>
-      {% if report_readings|length == 0 %}
-      <div style="height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #6b7280; background: #f9fafb; border-radius: 8px; border: 1px dashed #d1d5db; padding: 20px;">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 8px;">
-          <line x1="18" y1="20" x2="18" y2="10"></line>
-          <line x1="12" y1="20" x2="12" y2="4"></line>
-          <line x1="6" y1="20" x2="6" y2="14"></line>
-        </svg>
-        <div style="font-weight: 700; font-size: 15px; color: #374151;">No readings in this period</div>
-        <div style="font-size: 13px; color: #6b7280; margin-top: 4px;">Use <a href="javascript:void(0)" onclick="switchTab('entry')" style="color: #0F6E56; font-weight: 600; text-decoration: underline;">Daily Tank Entry</a> to record readings for this date range.</div>
-      </div>
-      {% else %}
-      <div style="height: 280px; position: relative;">
-        <canvas id="tankTrendChart"></canvas>
-      </div>
-      {% endif %}
-    </div>
-
-    <!-- Data Table -->
-    <div class="tanks-table-wrap">
-      <table class="tanks-table">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Tank Name</th>
-            <th>Gas</th>
-            <th>Gauge (mmWC)</th>
-            <th>Pressure</th>
-            <th>Liquid (kg)</th>
-            <th>Volume (SM³)</th>
-            <th>Net Change</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% if report_readings|length == 0 %}
-          <tr>
-            <td colspan="9" style="text-align: center; padding: 40px 16px; color: #6b7280;">
-              <div style="font-weight: 700; font-size: 14px; color: #374151;">No readings in this period</div>
-              <div style="font-size: 12.5px; color: #6b7280; margin-top: 4px;">Use <a href="javascript:void(0)" onclick="switchTab('entry')" style="color: #0F6E56; font-weight: 600; text-decoration: underline;">Daily Tank Entry</a> to record daily tank levels.</div>
-            </td>
-          </tr>
-          {% else %}
-          {% for r in report_readings %}
-          {% set t = tanks_by_id.get(r.tank_id) %}
-          <tr>
-            <td style="font-weight: 600;">{{ r.reading_date.strftime('%d-%m-%Y') }}</td>
-            <td style="font-weight: 700;">{{ t.name if t else ('Tank #' ~ r.tank_id) }}</td>
-            <td>
-              <span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: #e5e7eb; color: #374151;">
-                {{ t.gas if t else '' }}
-              </span>
-            </td>
-            <td style="font-weight: 700;">{{ "{:,.0f}".format(r.mmwc) }}</td>
-            <td>
-              {{ r.pressure if r.pressure is not none else '--' }} {{ r.pressure_unit or '' }}
-            </td>
-            <td style="font-weight: 800; color: #064e3b;">
-              {{ "{:,}".format(r.kg|round|int) ~ " kg" if r.kg is not none else "--" }}
-            </td>
-            <td style="font-weight: 700; color: #047857;">
-              {{ "{:,}".format(r.sm3|round|int) ~ " SM³" if r.sm3 is not none else "--" }}
-            </td>
-            <td style="font-weight: 700; color: {{ '#b91c1c' if r.net_change_kg and r.net_change_kg < 0 else ('#15803d' if r.net_change_kg and r.net_change_kg > 0 else '#6b7280') }};">
-              {% if r.net_change_kg is not none and r.status in ('ok', 'above_full') %}
-                {{ "{:+,} kg".format(r.net_change_kg|round|int) }}
-              {% else %}
-                <span style="color: #9ca3af; font-size: 12px;">--</span>
-              {% endif %}
-            </td>
-            <td>
-              <span class="status-pill status-{{ 'ok' if r.status == 'ok' else ('below' if r.status == 'below_chart' else 'above') }}">
-                {{ r.status }}
-              </span>
-            </td>
-          </tr>
-          {% endfor %}
-          {% endif %}
-        </tbody>
-      </table>
-    </div>
-
-  </div>
-
-  <!-- ============================================================== -->
-  <!-- TAB 3: MANAGE TANKS, FACTORS & CHARTS (ADMIN ONLY)             -->
-  <!-- ============================================================== -->
-  <div id="tab-panel-manage" class="tab-panel" style="display: {{ 'block' if active_tab == 'manage' else 'none' }};">
-    <!-- Section 1: Storage Tanks -->
-    <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-        <div>
-          <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #111827;">Storage Tanks</h3>
-          <p style="margin: 2px 0 0; font-size: 12px; color: #6b7280;">Add and configure bulk tanks. Once a tank has readings, its gas and chart model lock permanently.</p>
-        </div>
-        <button type="button" onclick="openAddTankModal()" style="padding: 8px 14px; background: #0F6E56; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;">
-          + Add Tank
-        </button>
-      </div>
-
-      <div class="tanks-table-wrap" style="margin-bottom: 0;">
-        <table class="tanks-table">
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Tank Name</th>
-              <th>Gas</th>
-              <th>Plate Model</th>
-              <th>Readings</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in tanks_manage_info %}
-            {% set t = item.tank %}
-            <tr>
-              <td style="width: 60px; font-weight: 700; color: #6b7280;">#{{ t.display_order }}</td>
-              <td style="font-weight: 700;">
-                {{ t.name }}
-                {% if t.location_notes %}
-                <div style="font-size: 11px; color: #6b7280; font-weight: 400;">{{ t.location_notes }}</div>
-                {% endif %}
-              </td>
-              <td><span style="font-weight: 700; font-size: 11.5px; padding: 2px 8px; border-radius: 8px; background: #e5e7eb;">{{ t.gas }}</span></td>
-              <td>{{ item.model_name }}</td>
-              <td>{{ item.readings_count }} recorded</td>
-              <td>
-                <span class="status-pill status-{{ 'ok' if t.is_active else 'below' }}">
-                  {{ 'Active' if t.is_active else 'Deactivated' }}
-                </span>
-              </td>
-              <td>
-                <div style="display: flex; gap: 8px;">
-                  <button type="button" onclick='openEditTankModal({{ t.to_dict()|tojson }}, {{ item.readings_count }})' style="padding: 4px 10px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">
-                    Edit
-                  </button>
-                  <form action="/admin/storage_tanks/toggle_status" method="POST" style="display: inline;">
-                    <input type="hidden" name="tank_id" value="{{ t.id }}">
-                    <button type="submit" style="padding: 4px 10px; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; color: {{ '#b91c1c' if t.is_active else '#15803d' }};">
-                      {{ 'Deactivate' if t.is_active else 'Activate' }}
-                    </button>
-                  </form>
-                  {% if item.readings_count == 0 %}
-                  <form action="/admin/storage_tanks/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete this tank permanently?');">
-                    <input type="hidden" name="tank_id" value="{{ t.id }}">
-                    <button type="submit" style="padding: 4px 8px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; color: #b91c1c;">
-                      Delete
-                    </button>
-                  </form>
-                  {% endif %}
-                </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Section 2: Gas Conversion Factors -->
-    <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px;">
-      <h3 style="margin: 0 0 4px; font-size: 16px; font-weight: 800; color: #111827;">Gas Conversion Factors</h3>
-      <p style="margin: 0 0 14px; font-size: 12px; color: #6b7280;">Density (kg/L) and Volume factor (SM³/kg). Changes only apply to future readings; old readings preserve their historical snapshot.</p>
-
-      <div class="tanks-table-wrap" style="margin-bottom: 0;">
-        <table class="tanks-table">
-          <thead>
-            <tr>
-              <th>Gas</th>
-              <th>kg per Litre (Density)</th>
-              <th>SM³ per kg (Gas factor)</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for f in factors_rows %}
-            <tr>
-              <form action="/admin/tank_factors/update" method="POST">
-                <input type="hidden" name="gas" value="{{ f.gas }}">
-                <td style="font-weight: 700; width: 140px;">{{ f.gas }}</td>
-                <td style="width: 180px;">
-                  <input type="number" step="0.0001" name="kg_per_litre" value="{{ f.kg_per_litre }}" style="padding: 6px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 13.5px; font-weight: 600; width: 120px;">
-                </td>
-                <td style="width: 180px;">
-                  <input type="number" step="0.0001" name="sm3_per_kg" value="{{ f.sm3_per_kg }}" style="padding: 6px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 13.5px; font-weight: 600; width: 120px;">
-                </td>
-                <td>
-                  <button type="submit" style="padding: 6px 14px; background: #0F6E56; color: #fff; border: none; border-radius: 6px; font-size: 12.5px; font-weight: 700; cursor: pointer;">
-                    Update Factor
-                  </button>
-                </td>
-              </form>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Section 3: Plate Chart Models -->
-    <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px 20px;">
-      <h3 style="margin: 0 0 4px; font-size: 16px; font-weight: 800; color: #111827;">Plate Chart Models</h3>
-      <p style="margin: 0 0 14px; font-size: 12px; color: #6b7280;">Calibration models loaded in system. Paste new model charts in CSV format (gas,mmwc,litres).</p>
-
-      <div style="margin-bottom: 14px;">
-        {% for m in models_info %}
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px;">
-          <div>
-            <span style="font-weight: 800; color: #0F6E56;">{{ m.model.model_name }}</span>
-            <span style="font-size: 12px; color: #6b7280; margin-left: 8px;">{{ m.model.description or 'Cryogenic plate calibration' }}</span>
+    <!-- Collapsible Filters -->
+    <div class="tk-card">
+      <details open id="tk-filter-details">
+        <summary class="tk-filter-summary">
+          <span>Filters &amp; Export</span>
+          <span style="font-size:12px; color:var(--gray-text);">{{ from_date_str }} to {{ to_date_str }}</span>
+        </summary>
+        <form method="GET" action="/admin/tanks" style="margin-top:8px;">
+          <input type="hidden" name="tab" value="report">
+          <div class="tk-filter-grid">
+            <div>
+              <label class="tk-lbl">From</label>
+              <input type="date" name="from_date" class="tk-inp" value="{{ from_date_str }}">
+            </div>
+            <div>
+              <label class="tk-lbl">To</label>
+              <input type="date" name="to_date" class="tk-inp" value="{{ to_date_str }}">
+            </div>
+            <div>
+              <label class="tk-lbl">Tank</label>
+              <select name="tank_id" class="tk-sel">
+                <option value="">All Tanks</option>
+                {% for t in all_tanks %}
+                  <option value="{{ t.id }}" {{ 'selected' if filter_tank_id == (t.id|string) else '' }}>
+                    {{ t.name }}{% if not t.is_active %} (Inactive){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="tk-lbl">Gas</label>
+              <select name="gas" class="tk-sel">
+                <option value="">All Gases</option>
+                {% for g in ('Oxygen', 'Nitrogen', 'Argon') %}
+                  <option value="{{ g }}" {{ 'selected' if filter_gas == g else '' }}>{{ g }}</option>
+                {% endfor %}
+              </select>
+            </div>
           </div>
-          <span style="font-size: 12px; font-weight: 700; color: #374151;">{{ m.row_count }} points</span>
+          <div class="tk-actions-row">
+            <button type="submit" class="tk-btn tk-btn-primary">Apply</button>
+            <a href="/admin/tanks?tab=report" class="tk-btn">Reset</a>
+            <a href="/admin/tanks/export?from_date={{ from_date_str }}&to_date={{ to_date_str }}&tank_id={{ filter_tank_id }}" class="tk-btn">Export Excel</a>
+          </div>
+        </form>
+      </details>
+    </div>
+
+    <!-- kg-over-time Chart -->
+    <div class="tk-card">
+      <div style="font-size:13.5px; font-weight:700; margin-bottom:8px;">Liquid Stock Over Time (kg)</div>
+      <div class="tk-chart-box"><canvas id="tk-trend-chart"></canvas></div>
+    </div>
+
+    {% if not all_tanks %}
+      <div class="tk-card" style="text-align:center; padding:28px 16px;">
+        <div style="font-weight:700;">No tanks set up yet</div>
+        <a href="/admin/tanks?tab=setup" class="tk-btn tk-btn-primary" style="margin-top:10px;">Manage tanks</a>
+      </div>
+    {% elif not readings %}
+      <div class="tk-card" style="text-align:center; color:var(--gray-text); padding:24px;">No readings in selected date range.</div>
+    {% else %}
+      <!-- Phone Cards -->
+      <div class="tk-mob-cards">
+        {% for r in readings %}
+        <div class="tk-rcard">
+          <div class="tk-rcard-top">
+            <div>
+              <strong>{{ r.tank_name }}</strong>
+              <span class="gas-pill gas-{{ r.tank_gas }}">{{ r.tank_gas }}</span>
+              {% if r.is_test %}<span class="test-pill">TEST</span>{% endif %}
+            </div>
+            <span style="font-size:12px; color:var(--gray-text);">{{ r.reading_date }}</span>
+          </div>
+          <div class="tk-rcard-grid">
+            <div>Reading: <strong>{{ r.gauge_reading }} {{ r.gauge_unit }}</strong></div>
+            <div>Pressure: <strong>{{ r.pressure_value if r.pressure_value is not none else '—' }} {{ r.pressure_unit if r.pressure_value is not none else '' }}</strong></div>
+            <div>kg: <strong>{{ "{:,.1f}".format(r.kg) if r.kg is not none else '—' }}</strong></div>
+            <div>SM&sup3;: <strong>{{ "{:,.1f}".format(r.sm3) if r.sm3 is not none else '—' }}</strong></div>
+            <div>Change: <strong>{{ "{:+,.1f} kg".format(r.change_kg) if r.change_kg is not none else '—' }}</strong></div>
+            <div>Days prev: <strong>{{ r.days_since if r.days_since is not none else '—' }}</strong></div>
+            <div>Status: <strong>{{ r.status }}</strong></div>
+            <div>
+              <button type="button" class="tk-btn" style="min-height:36px; padding:0 10px; font-size:12px;" onclick="toggleTestFlag({{ r.id }}, this)">
+                {{ 'Unmark Test' if r.is_test else 'Mark Test' }}
+              </button>
+            </div>
+          </div>
         </div>
         {% endfor %}
       </div>
 
-      <!-- Add New Chart Form -->
-      <details style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px;">
-        <summary style="font-size: 13.5px; font-weight: 700; color: #0F6E56; cursor: pointer;">+ Paste &amp; Upload New Tank Model Chart (CSV)</summary>
-        <form action="/admin/tank_charts/upload" method="POST" style="margin-top: 14px;">
-          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-bottom: 12px;">
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Model Name</label>
-              <input type="text" name="model_name" placeholder="e.g. 15K20VEN" required style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; font-weight: 600;">
+      <!-- PC Sortable Table -->
+      <div class="tk-card tk-pc-table-wrap">
+        <table class="tk-table" id="tk-report-table">
+          <thead>
+            <tr>
+              <th onclick="sortReportTable(0, 'str')">Date</th>
+              <th onclick="sortReportTable(1, 'str')">Tank</th>
+              <th onclick="sortReportTable(2, 'str')">Gas</th>
+              <th onclick="sortReportTable(3, 'num')">Reading</th>
+              <th onclick="sortReportTable(4, 'str')">Unit</th>
+              <th onclick="sortReportTable(5, 'num')">Pressure</th>
+              <th onclick="sortReportTable(6, 'str')">Unit</th>
+              <th onclick="sortReportTable(7, 'num')">kg</th>
+              <th onclick="sortReportTable(8, 'num')">SM&sup3;</th>
+              <th onclick="sortReportTable(9, 'num')">Change (kg)</th>
+              <th onclick="sortReportTable(10, 'num')">Days Prev</th>
+              <th onclick="sortReportTable(11, 'str')">Status</th>
+              <th onclick="sortReportTable(12, 'str')">Test Flag</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in readings %}
+            <tr>
+              <td data-val="{{ r.reading_date }}">{{ r.reading_date }}</td>
+              <td data-val="{{ r.tank_name }}">{{ r.tank_name }}{% if not r.tank_is_active %} <small>(Inactive)</small>{% endif %}</td>
+              <td data-val="{{ r.tank_gas }}"><span class="gas-pill gas-{{ r.tank_gas }}">{{ r.tank_gas }}</span></td>
+              <td data-val="{{ r.gauge_reading }}">{{ r.gauge_reading }}</td>
+              <td data-val="{{ r.gauge_unit }}">{{ r.gauge_unit }}</td>
+              <td data-val="{{ r.pressure_value if r.pressure_value is not none else -1 }}">{{ r.pressure_value if r.pressure_value is not none else '—' }}</td>
+              <td data-val="{{ r.pressure_unit }}">{{ r.pressure_unit if r.pressure_value is not none else '' }}</td>
+              <td data-val="{{ r.kg if r.kg is not none else -1 }}">{{ "{:,.1f}".format(r.kg) if r.kg is not none else '—' }}</td>
+              <td data-val="{{ r.sm3 if r.sm3 is not none else -1 }}">{{ "{:,.1f}".format(r.sm3) if r.sm3 is not none else '—' }}</td>
+              <td data-val="{{ r.change_kg if r.change_kg is not none else 0 }}">{{ "{:+,.1f}".format(r.change_kg) if r.change_kg is not none else '—' }}</td>
+              <td data-val="{{ r.days_since if r.days_since is not none else -1 }}">{{ r.days_since if r.days_since is not none else '—' }}</td>
+              <td data-val="{{ r.status }}">{{ r.status }}</td>
+              <td data-val="{{ '1' if r.is_test else '0' }}">
+                <button type="button" class="tk-btn" style="min-height:36px; padding:0 10px; font-size:12px;" onclick="toggleTestFlag({{ r.id }}, this)">
+                  {{ 'Test (Undo)' if r.is_test else 'Mark Test' }}
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+  {% else %}
+    <!-- SETUP TAB -->
+    <div class="tk-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:16px;">Storage Tanks</h2>
+        <button type="button" class="tk-btn tk-btn-primary" onclick="openAddTank()">+ Add Tank</button>
+      </div>
+
+      {% if not tanks_setup %}
+        <div style="padding:20px; text-align:center; color:var(--gray-text);">No tanks set up yet. Add your first tank above.</div>
+      {% else %}
+        <div class="tk-setup-grid">
+          {% for row in tanks_setup %}
+          {% set t = row.tank %}
+          <div class="tk-card" style="margin-bottom:0;">
+            <div class="tk-rcard-top">
+              <div>
+                <strong>{{ t.name }}</strong>
+                <span class="gas-pill gas-{{ t.gas }}">{{ t.gas }}</span>
+              </div>
+              <span style="font-size:12px; font-weight:700; color:{{ '#166534' if t.is_active else '#6b7280' }};">
+                {{ 'Active' if t.is_active else 'Inactive' }}
+              </span>
             </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Description</label>
-              <input type="text" name="description" placeholder="Manufacturer &amp; capacity details" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;">
+            <div style="font-size:12.5px; color:var(--gray-text); line-height:1.5;">
+              <div>Gauge: <strong>{{ gauge_labels.get(t.gauge_type, t.gauge_type) }}</strong></div>
+              {% if t.chart_model %}<div>Model: <strong>{{ t.chart_model }}</strong></div>{% endif %}
+              <div>Pressure unit: <strong>{{ t.default_pressure_unit }}</strong> &middot; Order: {{ t.display_order }}</div>
+              <div>Readings: <strong>{{ row.readings_count }}</strong>{% if row.locked %} (Gas &amp; model locked){% endif %}</div>
+              {% if t.location_notes %}<div>Notes: {{ t.location_notes }}</div>{% endif %}
+            </div>
+            <div class="tk-actions-row">
+              <button type="button" class="tk-btn" data-tank='{{ row.tank_json | tojson }}' data-locked="{{ '1' if row.locked else '0' }}" onclick="openEditTank(this)">Edit</button>
+              <form method="POST" action="/admin/tank_levels/tanks/toggle_status" onsubmit="lockSubmitBtn(this)" style="display:inline;">
+                <input type="hidden" name="tank_id" value="{{ t.id }}">
+                <button type="submit" class="tk-btn">{{ 'Deactivate' if t.is_active else 'Activate' }}</button>
+              </form>
+              {% if row.readings_count == 0 %}
+                <form method="POST" action="/admin/tank_levels/tanks/delete" onsubmit="lockSubmitBtn(this)" style="display:inline;">
+                  <input type="hidden" name="tank_id" value="{{ t.id }}">
+                  <button type="button" class="tk-btn tk-btn-danger" onclick="armDelete(this)">Delete</button>
+                </form>
+              {% endif %}
             </div>
           </div>
-          <div style="margin-bottom: 12px;">
-            <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">CSV Data (gas,mmwc,litres)</label>
-            <textarea name="csv_text" rows="6" placeholder="gas,mmwc,litres&#10;Nitrogen,400,767&#10;Nitrogen,800,1838&#10;..." required style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-family: monospace; font-size: 12.5px;"></textarea>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Add/Edit Tank Form Panel -->
+    <div id="tk-tank-form-card" class="tk-card" style="display:none;">
+      <h3 id="tk-form-title" style="margin:0 0 10px 0; font-size:16px;">Add Tank</h3>
+      <form id="tk-tank-form" method="POST" action="/admin/tank_levels/tanks/create" onsubmit="lockSubmitBtn(this)">
+        <input type="hidden" name="tank_id" id="tf-id">
+        <div class="tk-filter-grid">
+          <div>
+            <label class="tk-lbl">Tank Name</label>
+            <input type="text" name="name" id="tf-name" class="tk-inp" required>
           </div>
-          <button type="submit" style="padding: 8px 18px; background: #0F6E56; color: #fff; border: none; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer;">
-            Verify &amp; Save Model Chart
-          </button>
+          <div>
+            <label class="tk-lbl">Gas</label>
+            <select name="gas" id="tf-gas" class="tk-sel">
+              <option value="Oxygen">Oxygen</option>
+              <option value="Nitrogen">Nitrogen</option>
+              <option value="Argon">Argon</option>
+            </select>
+          </div>
+          <div>
+            <label class="tk-lbl">Gauge Type</label>
+            <select name="gauge_type" id="tf-gauge" class="tk-sel" onchange="syncTankFormFields()">
+              <option value="mmwc_plate">mmWC with plate chart</option>
+              <option value="direct_litres">Direct litres (dial in litres x 1000)</option>
+            </select>
+          </div>
+          <div id="tf-model-wrap">
+            <label class="tk-lbl">Chart Model</label>
+            <select name="chart_model" id="tf-model" class="tk-sel">
+              {% for m in models_info %}
+                <option value="{{ m.model.model_name }}">{{ m.model.model_name }}</option>
+              {% else %}
+                <option value="13K17VEN">13K17VEN</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div id="tf-full-wrap">
+            <label class="tk-lbl">Full Level (Direct L)</label>
+            <input type="number" step="0.01" min="0.01" name="full_level_litres" id="tf-full" class="tk-inp" placeholder="e.g. 11623">
+          </div>
+          <div>
+            <label class="tk-lbl">Default Pressure Unit</label>
+            <select name="default_pressure_unit" id="tf-punit" class="tk-sel">
+              <option value="kg/cm2">kg/cm2</option>
+              <option value="bar">bar</option>
+              <option value="psi">psi</option>
+            </select>
+          </div>
+          <div>
+            <label class="tk-lbl">Display Order</label>
+            <input type="number" name="display_order" id="tf-order" class="tk-inp" value="0">
+          </div>
+          <div>
+            <label class="tk-lbl">Location Notes</label>
+            <input type="text" name="location_notes" id="tf-loc" class="tk-inp">
+          </div>
+          <div id="tf-active-wrap" style="display:none;">
+            <label class="tk-lbl">Status</label>
+            <select name="is_active" id="tf-active" class="tk-sel">
+              <option value="1">Active</option>
+              <option value="0">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div id="tf-lock-note" style="display:none; margin-top:8px; font-size:12.5px; color:#92400e; font-weight:600;">
+          Gas and Chart Model are locked because this tank has recorded readings.
+        </div>
+        <div class="tk-actions-row">
+          <button type="submit" class="tk-btn tk-btn-primary">Save Tank</button>
+          <button type="button" class="tk-btn" onclick="document.getElementById('tk-tank-form-card').style.display='none'">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Factors: One card per gas -->
+    <h2 style="margin:14px 0 8px; font-size:16px;">Conversion Factors</h2>
+    <div class="tk-factors-grid" style="margin-bottom:14px;">
+      {% for f in factors_rows %}
+      <div class="tk-card" style="margin-bottom:0;">
+        <div style="font-weight:700; margin-bottom:8px;">
+          <span class="gas-pill gas-{{ f.gas }}">{{ f.gas }}</span>
+        </div>
+        <form method="POST" action="/admin/tank_levels/factors/update" onsubmit="lockSubmitBtn(this)">
+          <input type="hidden" name="gas" value="{{ f.gas }}">
+          <div style="margin-bottom:8px;">
+            <label class="tk-lbl">kg per Litre</label>
+            <input type="number" step="0.0001" min="0.0001" name="kg_per_litre" class="tk-inp" value="{{ f.kg_per_litre }}" required>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label class="tk-lbl">SM&sup3; per kg</label>
+            <input type="number" step="0.0001" min="0.0001" name="sm3_per_kg" class="tk-inp" value="{{ f.sm3_per_kg }}" required>
+          </div>
+          <button type="submit" class="tk-btn tk-btn-primary" style="width:100%;">Save {{ f.gas }}</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Charts List + Collapsible CSV Paste -->
+    <div class="tk-card">
+      <h2 style="margin:0 0 8px 0; font-size:16px;">Calibration Chart Models</h2>
+      {% for mi in models_info %}
+        <div style="padding:6px 0; border-bottom:1px dashed #e5e7eb; font-size:13.5px;">
+          <strong>{{ mi.model.model_name }}</strong> &mdash; {{ mi.row_count }} calibration row(s)
+          {% if mi.model.description %}<div style="font-size:12px; color:var(--gray-text);">{{ mi.model.description }}</div>{% endif %}
+        </div>
+      {% else %}
+        <div style="font-size:13px; color:var(--gray-text);">No chart models seeded yet.</div>
+      {% endfor %}
+
+      <details style="margin-top:12px;">
+        <summary class="tk-filter-summary">Paste New Calibration CSV (mmwc,litres)</summary>
+        <form method="POST" action="/admin/tank_levels/charts/upload" onsubmit="lockSubmitBtn(this)" style="margin-top:8px;">
+          <div class="tk-filter-grid">
+            <div>
+              <label class="tk-lbl">Model Name</label>
+              <input type="text" name="model_name" class="tk-inp" placeholder="e.g. 20K_VERTICAL" required>
+            </div>
+            <div>
+              <label class="tk-lbl">Gas (if 2-col CSV)</label>
+              <select name="gas" class="tk-sel">
+                <option value="Oxygen">Oxygen</option>
+                <option value="Nitrogen">Nitrogen</option>
+                <option value="Argon">Argon</option>
+              </select>
+            </div>
+            <div>
+              <label class="tk-lbl">Description</label>
+              <input type="text" name="description" class="tk-inp" placeholder="Optional notes">
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <label class="tk-lbl">CSV Rows (mmwc,litres)</label>
+            <textarea name="csv_text" id="tk-csv-text" rows="5" class="tk-inp" style="min-height:110px; font-family:monospace;" placeholder="400,460&#10;800,1213" required></textarea>
+          </div>
+          <div id="tk-csv-preview" style="display:none; margin-top:8px; padding:8px; border-radius:8px; font-size:12.5px;"></div>
+          <div class="tk-actions-row">
+            <button type="button" class="tk-btn" onclick="previewChartCsv()">Validate &amp; Preview</button>
+            <button type="submit" class="tk-btn tk-btn-primary">Save Chart Model</button>
+          </div>
         </form>
       </details>
     </div>
-  </div>
-
-</div>
-
-<!-- Modal: Add Tank -->
-<div id="addTankModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 16px;">
-  <div style="background: #fff; width: 100%; max-width: 480px; border-radius: 14px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-      <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #111827;">Add New Storage Tank</h3>
-      <button type="button" onclick="closeAddTankModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #6b7280;">&times;</button>
-    </div>
-    <form action="/admin/storage_tanks/create" method="POST">
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Tank Name *</label>
-        <input type="text" name="name" placeholder="e.g. Oxygen Tank 1" required style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; font-weight: 600; box-sizing: border-box;">
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
-        <div>
-          <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Gas *</label>
-          <select name="gas" required style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; font-weight: 600; box-sizing: border-box;">
-            <option value="Oxygen">Oxygen (LOX)</option>
-            <option value="Nitrogen">Nitrogen (LIN)</option>
-            <option value="Argon">Argon (LAR)</option>
-          </select>
-        </div>
-        <div>
-          <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Chart Model</label>
-          <select name="model_id" style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; font-weight: 600; box-sizing: border-box;">
-            {% for m in models_info %}
-            <option value="{{ m.model.id if m.model.id else 1 }}">{{ m.model.model_name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Location / Notes</label>
-        <input type="text" name="location_notes" placeholder="e.g. Depot Bay 2" style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; box-sizing: border-box;">
-      </div>
-      <div style="margin-bottom: 18px;">
-        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Display Order</label>
-        <input type="number" name="display_order" value="1" style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; box-sizing: border-box;">
-      </div>
-      <div style="display: flex; justify-content: flex-end; gap: 10px;">
-        <button type="button" onclick="closeAddTankModal()" style="padding: 8px 14px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Cancel</button>
-        <button type="submit" style="padding: 8px 18px; background: #0F6E56; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;">Add Tank</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Modal: Edit Tank -->
-<div id="editTankModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 16px;">
-  <div style="background: #fff; width: 100%; max-width: 480px; border-radius: 14px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-      <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #111827;">Edit Storage Tank</h3>
-      <button type="button" onclick="closeEditTankModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #6b7280;">&times;</button>
-    </div>
-    <form action="/admin/storage_tanks/edit" method="POST">
-      <input type="hidden" name="tank_id" id="edit-tank-id">
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Tank Name *</label>
-        <input type="text" name="name" id="edit-tank-name" required style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; font-weight: 600; box-sizing: border-box;">
-      </div>
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Gas</label>
-        <select name="gas" id="edit-tank-gas" style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; font-weight: 600; box-sizing: border-box;">
-          <option value="Oxygen">Oxygen</option>
-          <option value="Nitrogen">Nitrogen</option>
-          <option value="Argon">Argon</option>
-        </select>
-        <div id="edit-gas-locked-hint" style="display: none; font-size: 11px; color: #b45309; margin-top: 3px; align-items: center;">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 3px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-          Gas locked because this tank has recorded readings.
-        </div>
-      </div>
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Location / Notes</label>
-        <input type="text" name="location_notes" id="edit-tank-location" style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; box-sizing: border-box;">
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px;">
-        <div>
-          <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Display Order</label>
-          <input type="number" name="display_order" id="edit-tank-order" style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; box-sizing: border-box;">
-        </div>
-        <div>
-          <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Active Status</label>
-          <select name="is_active" id="edit-tank-active" style="width: 100%; padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 6px; font-size: 14px; font-weight: 600; box-sizing: border-box;">
-            <option value="1">Active</option>
-            <option value="0">Deactivated</option>
-          </select>
-        </div>
-      </div>
-      <div style="display: flex; justify-content: flex-end; gap: 10px;">
-        <button type="button" onclick="closeEditTankModal()" style="padding: 8px 14px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Cancel</button>
-        <button type="submit" style="padding: 8px 18px; background: #0F6E56; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;">Save Changes</button>
-      </div>
-    </form>
-  </div>
+  {% endif %}
 </div>
 
 <script>
-  let tankChartInstance = null;
-
-  function switchTab(tabName) {
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach(panel => panel.style.display = 'none');
-
-    const activeBtn = document.getElementById('tab-btn-' + tabName);
-    const activePanel = document.getElementById('tab-panel-' + tabName);
-    if (activeBtn) activeBtn.classList.add('active');
-    if (activePanel) activePanel.style.display = 'block';
-
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set('tab', tabName);
-      window.history.replaceState({}, '', url.toString());
-    } catch (e) {}
-
-    if (tabName === 'report') {
-      if (!tankChartInstance) {
-        initTrendChart();
-      } else {
-        tankChartInstance.resize();
-      }
-    }
+  function lockSubmitBtn(form) {
+    const btns = form.querySelectorAll('button[type="submit"]');
+    btns.forEach(b => { b.disabled = true; b.textContent = 'Saving...'; });
   }
 
-  function changeEntryDate(dateStr) {
-    window.location.href = `/admin/tanks?tab=entry&date=${encodeURIComponent(dateStr)}`;
-  }
-
-  function openAddTankModal() {
-    const m = document.getElementById('addTankModal');
-    if (m) m.style.display = 'flex';
-  }
-  function closeAddTankModal() {
-    const m = document.getElementById('addTankModal');
-    if (m) m.style.display = 'none';
-  }
-
-  function openEditTankModal(tank, readingsCount) {
-    document.getElementById('edit-tank-id').value = tank.id;
-    document.getElementById('edit-tank-name').value = tank.name;
-    document.getElementById('edit-tank-gas').value = tank.gas;
-    document.getElementById('edit-tank-location').value = tank.location_notes || '';
-    document.getElementById('edit-tank-order').value = tank.display_order || 0;
-    document.getElementById('edit-tank-active').value = tank.is_active ? '1' : '0';
-
-    const gasSelect = document.getElementById('edit-tank-gas');
-    const hint = document.getElementById('edit-gas-locked-hint');
-    if (readingsCount > 0) {
-      gasSelect.disabled = true;
-      hint.style.display = 'block';
-    } else {
-      gasSelect.disabled = false;
-      hint.style.display = 'none';
-    }
-
-    const m = document.getElementById('editTankModal');
-    if (m) m.style.display = 'flex';
-  }
-  function closeEditTankModal() {
-    const m = document.getElementById('editTankModal');
-    if (m) m.style.display = 'none';
-  }
-
-  // Synchronize inputs between Desktop table and Mobile cards
-  function syncInputs(sourceElem, isFromDesktop) {
-    const container = sourceElem.closest('tr') || sourceElem.closest('.mobile-card-row');
-    if (!container) return;
-    const tankId = container.dataset.tankId;
-    if (!tankId) return;
-
-    const targetContainer = isFromDesktop
-      ? document.querySelector(`.mobile-card-row[data-tank-id="${tankId}"]`)
-      : document.querySelector(`#pc-batch-table tbody tr[data-tank-id="${tankId}"]`);
-
-    if (targetContainer) {
-      const srcMmwc = container.querySelector('.row-mmwc');
-      const tgtMmwc = targetContainer.querySelector('.row-mmwc');
-      if (srcMmwc && tgtMmwc && tgtMmwc.value !== srcMmwc.value) {
-        tgtMmwc.value = srcMmwc.value;
-      }
-
-      const srcP = container.querySelector('.row-pressure');
-      const tgtP = targetContainer.querySelector('.row-pressure');
-      if (srcP && tgtP && tgtP.value !== srcP.value) {
-        tgtP.value = srcP.value;
-      }
-
-      const srcU = container.querySelector('.row-unit');
-      const tgtU = targetContainer.querySelector('.row-unit');
-      if (srcU && tgtU && tgtU.value !== srcU.value) {
-        tgtU.value = srcU.value;
-      }
-
-      doPcRowCalc(targetContainer);
-    }
-  }
-
-  // Live row calculation on PC table
-  let pcCalcTimers = {};
-  function onPcRowInput(elem) {
-    const row = elem.closest('tr');
-    if (!row) return;
-    const tankId = row.dataset.tankId;
-    syncInputs(elem, true);
-    if (pcCalcTimers[tankId]) clearTimeout(pcCalcTimers[tankId]);
-    pcCalcTimers[tankId] = setTimeout(() => doPcRowCalc(row), 120);
-  }
-
-  async function doPcRowCalc(row) {
-    const gas = row.dataset.gas;
-    const model = row.dataset.model || '13K17VEN';
-    const mmwcInput = row.querySelector('.row-mmwc');
-    const pInput = row.querySelector('.row-pressure');
-    const uSelect = row.querySelector('.row-unit');
-    const kgCell = row.querySelector('.row-kg');
-    const sm3Cell = row.querySelector('.row-sm3');
-    const changeCell = row.querySelector('.row-change');
-    const statusCell = row.querySelector('.row-status');
-    const prevKgStr = row.dataset.prevKg;
-
-    if (!mmwcInput || !mmwcInput.value.trim()) {
-      if (kgCell) kgCell.innerHTML = '<div>--</div><div class="row-pct" style="font-size: 11px; color: #9ca3af;">--</div>';
-      if (sm3Cell) sm3Cell.textContent = '--';
-      if (changeCell) changeCell.textContent = '—';
-      if (statusCell) statusCell.innerHTML = '<span style="font-size: 12px; color: #9ca3af;">Pending</span>';
+  function armDelete(btn) {
+    if (btn.dataset.armed === '1') {
+      btn.closest('form').submit();
       return;
     }
+    btn.dataset.armed = '1';
+    btn.textContent = 'Confirm Delete';
+  }
 
-    const mmwcVal = parseFloat(mmwcInput.value);
-    if (isNaN(mmwcVal)) return;
+  function syncTankFormFields() {
+    const gt = document.getElementById('tf-gauge').value;
+    const isDirect = gt === 'direct_litres';
+    document.getElementById('tf-model-wrap').style.display = isDirect ? 'none' : '';
+    document.getElementById('tf-full-wrap').style.display = isDirect ? '' : 'none';
+    document.getElementById('tf-full').required = isDirect;
+  }
 
+  function openAddTank() {
+    const card = document.getElementById('tk-tank-form-card');
+    const form = document.getElementById('tk-tank-form');
+    form.action = '/admin/tank_levels/tanks/create';
+    document.getElementById('tk-form-title').textContent = 'Add Tank';
+    document.getElementById('tf-id').value = '';
+    document.getElementById('tf-name').value = '';
+    document.getElementById('tf-gas').disabled = false;
+    document.getElementById('tf-model').disabled = false;
+    document.getElementById('tf-full').value = '';
+    document.getElementById('tf-order').value = '0';
+    document.getElementById('tf-loc').value = '';
+    document.getElementById('tf-active-wrap').style.display = 'none';
+    document.getElementById('tf-lock-note').style.display = 'none';
+    syncTankFormFields();
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function openEditTank(btn) {
+    const t = JSON.parse(btn.dataset.tank);
+    const locked = btn.dataset.locked === '1';
+    const card = document.getElementById('tk-tank-form-card');
+    const form = document.getElementById('tk-tank-form');
+    form.action = '/admin/tank_levels/tanks/edit';
+    document.getElementById('tk-form-title').textContent = `Edit Tank: ${t.name}`;
+    document.getElementById('tf-id').value = t.id;
+    document.getElementById('tf-name').value = t.name;
+    document.getElementById('tf-gas').value = t.gas;
+    document.getElementById('tf-gas').disabled = locked;
+    document.getElementById('tf-gauge').value = t.gauge_type || 'mmwc_plate';
+    if (t.chart_model) document.getElementById('tf-model').value = t.chart_model;
+    document.getElementById('tf-model').disabled = locked;
+    document.getElementById('tf-full').value = t.full_level_litres != null ? t.full_level_litres : '';
+    document.getElementById('tf-punit').value = t.default_pressure_unit || 'kg/cm2';
+    document.getElementById('tf-order').value = t.display_order || 0;
+    document.getElementById('tf-loc').value = t.location_notes || '';
+    document.getElementById('tf-active').value = t.is_active ? '1' : '0';
+    document.getElementById('tf-active-wrap').style.display = '';
+    document.getElementById('tf-lock-note').style.display = locked ? 'block' : 'none';
+    syncTankFormFields();
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function previewChartCsv() {
+    const csvText = document.getElementById('tk-csv-text').value;
+    const box = document.getElementById('tk-csv-preview');
+    box.style.display = 'block';
     try {
-      const res = await fetch('/api/tanks/calculate', {
+      const res = await fetch('/admin/tank_levels/charts/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          gas: gas,
-          mmwc: mmwcVal,
-          pressure: pInput ? pInput.value : null,
-          pressure_unit: uSelect ? uSelect.value : 'kg/cm²',
-          model_name: model
-        })
+        body: JSON.stringify({ csv_text: csvText })
       });
       const data = await res.json();
-
-      if (data.status === 'error') {
-        if (kgCell) kgCell.innerHTML = '<div>--</div>';
-        if (sm3Cell) sm3Cell.textContent = '--';
-        if (changeCell) changeCell.textContent = '—';
-        if (statusCell) statusCell.innerHTML = `<span style="color:#b91c1c; font-size:11px; font-weight:700;">Error: ${data.error}</span>`;
+      if (!res.ok || !data.success) {
+        box.style.background = '#fef2f2';
+        box.style.color = '#991b1b';
+        box.textContent = data.error || 'Invalid CSV';
         return;
       }
-      if (data.status === 'below_chart') {
-        if (kgCell) kgCell.innerHTML = '<div>None</div><div class="row-pct" style="font-size: 11px; color: #b91c1c;">(empty)</div>';
-        if (sm3Cell) sm3Cell.textContent = 'None';
-        if (changeCell) changeCell.textContent = '—';
-        if (statusCell) statusCell.innerHTML = `<span class="status-pill status-below" title="Below chart range (< 400 mmWC)">below_chart</span>`;
-        return;
-      }
-
-      const FULL_CAPS = { 'Nitrogen': 9391, 'Oxygen': 13274, 'Argon': 16191 };
-      const fullCap = FULL_CAPS[gas] || 13274;
-
-      if (kgCell) {
-        if (data.kg_display != null) {
-          const pct = Math.round((data.kg_display / fullCap) * 100);
-          kgCell.innerHTML = `<div>${data.kg_display.toLocaleString()} kg</div><div class="row-pct" style="font-size: 11px; font-weight: 600; color: #047857;">${pct}% full</div>`;
-        } else {
-          kgCell.innerHTML = '<div>--</div>';
-        }
-      }
-      if (sm3Cell) sm3Cell.textContent = data.sm3_display != null ? `${data.sm3_display.toLocaleString()} SM³` : '--';
-
-      if (changeCell) {
-        if (!prevKgStr) {
-          changeCell.textContent = 'First reading';
-          changeCell.style.color = '#047857';
-        } else {
-          const prevKg = parseFloat(prevKgStr);
-          const diff = Math.round(data.kg_display - prevKg);
-          if (diff < 0) {
-            changeCell.textContent = `Used ${Math.abs(diff).toLocaleString()} kg (net)`;
-            changeCell.style.color = '#b91c1c';
-          } else if (diff > 0) {
-            changeCell.textContent = `Tank filled +${diff.toLocaleString()} kg (net)`;
-            changeCell.style.color = '#15803d';
-          } else {
-            changeCell.textContent = 'No change (net)';
-            changeCell.style.color = '#6b7280';
-          }
-        }
-      }
-
-      if (statusCell) {
-        if (data.status === 'above_full') {
-          statusCell.innerHTML = `<span class="status-pill status-above" title="Above full capacity">above_full</span>`;
-        } else {
-          statusCell.innerHTML = `<span class="status-pill status-ok">Ready</span>`;
-        }
-      }
+      box.style.background = '#f0fdf4';
+      box.style.color = '#166534';
+      box.textContent = `Valid CSV: ${data.row_count} row(s) across ${data.groups.map(g => `${g.gas} (${g.min_mmwc}–${g.max_mmwc} mmWC)`).join(', ')}`;
     } catch (e) {
-      console.error(e);
+      box.style.background = '#fef2f2';
+      box.style.color = '#991b1b';
+      box.textContent = 'Preview request failed';
     }
   }
 
-  function onMobileCardInput(elem) {
-    const card = elem.closest('.mobile-card-row');
-    if (!card) return;
-    const tankId = card.dataset.tankId;
-    syncInputs(elem, false);
-    if (pcCalcTimers[tankId]) clearTimeout(pcCalcTimers[tankId]);
-    pcCalcTimers[tankId] = setTimeout(() => doPcRowCalc(card), 120);
-  }
-
-  // Batch Save all readings (desktop and mobile cards are synced)
-  async function saveAllReadings() {
-    const btn = document.getElementById('save-all-btn');
-    const datePicker = document.getElementById('entry-date-picker');
-    const targetDate = datePicker ? datePicker.value : '';
-
-    const readingsMap = {};
-
-    // 1. Scan desktop table rows
-    document.querySelectorAll('#pc-batch-table tbody tr').forEach(r => {
-      const tankId = r.dataset.tankId;
-      const mmwcInput = r.querySelector('.row-mmwc');
-      const pInput = r.querySelector('.row-pressure');
-      const uSelect = r.querySelector('.row-unit');
-      if (tankId && mmwcInput && mmwcInput.value.trim() !== '') {
-        const val = parseFloat(mmwcInput.value);
-        if (!isNaN(val) && val >= 0) {
-          readingsMap[tankId] = {
-            tank_id: parseInt(tankId),
-            mmwc: val,
-            pressure: pInput && pInput.value.trim() !== '' ? parseFloat(pInput.value) : null,
-            pressure_unit: uSelect ? uSelect.value : 'kg/cm²',
-            allow_update: true
-          };
-        }
-      }
-    });
-
-    // 2. Fallback scan mobile cards if any tank wasn't captured in table
-    document.querySelectorAll('.mobile-reading-card').forEach(c => {
-      const tankId = c.dataset.tankId;
-      if (!readingsMap[tankId]) {
-        const mmwcInput = c.querySelector('.row-mmwc');
-        const pInput = c.querySelector('.row-pressure');
-        const uSelect = c.querySelector('.row-unit');
-        if (tankId && mmwcInput && mmwcInput.value.trim() !== '') {
-          const val = parseFloat(mmwcInput.value);
-          if (!isNaN(val) && val >= 0) {
-            readingsMap[tankId] = {
-              tank_id: parseInt(tankId),
-              mmwc: val,
-              pressure: pInput && pInput.value.trim() !== '' ? parseFloat(pInput.value) : null,
-              pressure_unit: uSelect ? uSelect.value : 'kg/cm²',
-              allow_update: true
-            };
-          }
-        }
-      }
-    });
-
-    const readings = Object.values(readingsMap);
-
-    if (readings.length === 0) {
-      alert("Please enter a mmWC gauge reading for at least one tank.");
-      return;
-    }
-
+  async function toggleTestFlag(id, btn) {
+    if (btn.disabled) return;
     btn.disabled = true;
-    btn.innerHTML = '<span>Saving All Readings...</span>';
-
     try {
-      const res = await fetch('/api/tanks/readings/batch-save', {
+      const res = await fetch(`/admin/tanks/reading/${id}/toggle-test`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reading_date: targetDate,
-          readings: readings,
-          allow_update: true
-        })
+        headers: { 'Content-Type': 'application/json' }
       });
       const data = await res.json();
-
-      const failures = (data.results || []).filter(r => !r.success);
-      if (!data.success || failures.length > 0) {
-        let errMsg = 'Failed to save readings:';
-        if (failures.length > 0) {
-          errMsg += '\n' + failures.map(f => `• ${f.tank_name || 'Tank ' + f.tank_id}: ${f.error}`).join('\n');
-        } else if (data.error) {
-          errMsg += `\n• ${data.error}`;
-        }
-        if (data.saved_count > 0) {
-          errMsg += `\n\n(${data.saved_count} of ${readings.length} reading(s) saved successfully. Failed rows need attention.)`;
-        }
-        alert(errMsg);
-        // CRITICAL: Do NOT reload the page on any failure, keeping typed values intact!
-        return;
-      }
-
-      alert(`✓ Successfully saved ${data.saved_count} tank reading(s)!`);
-      window.location.reload();
+      if (data.success) window.location.reload();
+      else btn.disabled = false;
     } catch (e) {
-      alert(`Network error saving readings: ${e.message}\nYour typed readings have been preserved.`);
-      // CRITICAL: Do NOT reload on network error, preserving typed inputs!
-    } finally {
       btn.disabled = false;
-      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> <span>Save All Readings</span>`;
     }
   }
 
-  // Initialize Trend Chart
-  function initTrendChart() {
-    const canvas = document.getElementById('tankTrendChart');
-    if (!canvas || tankChartInstance) return;
-
-    {% if report_readings|length > 0 %}
-    // Build dataset by tank
-    const readingsData = {{ report_readings_dicts|tojson }};
-    const tanksById = {{ tanks_dicts|tojson }}.reduce((acc, t) => {
-      acc[t.id] = t;
-      return acc;
-    }, {});
-
-    // Sort ascending by date for chart
-    readingsData.sort((a, b) => a.reading_date.localeCompare(b.reading_date));
-
-    const dates = Array.from(new Set(readingsData.map(r => r.reading_date)));
-    const datasetsByTank = {};
-
-    const colors = ['#0F6E56', '#2563eb', '#d97706', '#dc2626', '#7c3aed', '#059669'];
-    let cIdx = 0;
-
-    readingsData.forEach(r => {
-      if (r.kg == null) return;
-      const t = tanksById[r.tank_id];
-      const name = t ? `${t.name} (${t.gas})` : `Tank #${r.tank_id}`;
-      if (!datasetsByTank[r.tank_id]) {
-        datasetsByTank[r.tank_id] = {
-          label: name,
-          data: {},
-          borderColor: colors[cIdx % colors.length],
-          backgroundColor: colors[cIdx % colors.length],
-          tension: 0.2,
-          fill: false,
-          spanGaps: true
-        };
-        cIdx++;
-      }
-      datasetsByTank[r.tank_id].data[r.reading_date] = r.kg;
+  let sortDir = {};
+  function sortReportTable(colIdx, kind) {
+    const tbl = document.getElementById('tk-report-table');
+    if (!tbl) return;
+    const tbody = tbl.tBodies[0];
+    const rows = Array.from(tbody.rows);
+    sortDir[colIdx] = !sortDir[colIdx];
+    const asc = sortDir[colIdx];
+    rows.sort((a, b) => {
+      const va = a.cells[colIdx].dataset.val || '';
+      const vb = b.cells[colIdx].dataset.val || '';
+      if (kind === 'num') return asc ? (parseFloat(va) - parseFloat(vb)) : (parseFloat(vb) - parseFloat(va));
+      return asc ? va.localeCompare(vb) : vb.localeCompare(va);
     });
+    rows.forEach(r => tbody.appendChild(r));
+  }
 
-    const datasets = Object.values(datasetsByTank).map(ds => {
-      return {
-        ...ds,
-        data: dates.map(d => ds.data[d] !== undefined ? ds.data[d] : null)
-      };
+  {% if active_tab == 'report' %}
+  document.addEventListener('DOMContentLoaded', function() {
+    const det = document.getElementById('tk-filter-details');
+    if (det && window.innerWidth < 768) det.open = false;
+
+    const raw = {{ chart_readings | tojson }};
+    const canvas = document.getElementById('tk-trend-chart');
+    if (!canvas || !window.Chart) return;
+    const dates = Array.from(new Set(raw.map(r => r.reading_date))).sort();
+    const byTank = {};
+    raw.forEach(r => {
+      if (!byTank[r.tank_name]) byTank[r.tank_name] = {};
+      byTank[r.tank_name][r.reading_date] = r.kg;
     });
-
-    tankChartInstance = new Chart(canvas, {
+    const colors = ['#0F6E56', '#1a73e8', '#7e22ce', '#b45309'];
+    const datasets = Object.keys(byTank).map((name, i) => ({
+      label: name,
+      data: dates.map(d => byTank[name][d] != null ? byTank[name][d] : null),
+      borderColor: colors[i % colors.length],
+      backgroundColor: colors[i % colors.length],
+      tension: 0.25,
+      spanGaps: true
+    }));
+    new Chart(canvas.getContext('2d'), {
       type: 'line',
-      data: {
-        labels: dates.map(d => {
-          const parts = d.split('-');
-          return `${parts[2]}/${parts[1]}`;
-        }),
-        datasets: datasets
-      },
+      data: { labels: dates, datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: { position: 'top' },
-          tooltip: {
-            callbacks: {
-              label: ctx => `${ctx.dataset.label}: ${ctx.raw ? ctx.raw.toLocaleString() + ' kg' : 'No data'}`
-            }
-          }
-        },
         scales: {
           y: {
-            title: { display: true, text: 'Quantity (kg)' },
-            ticks: { callback: v => v.toLocaleString() + ' kg' }
+            ticks: {
+              callback: v => v >= 1000 ? (v / 1000).toFixed(v % 1000 === 0 ? 0 : 1) + 'k' : v
+            }
           }
         }
       }
     });
-    {% endif %}
-  }
-
-  document.addEventListener('DOMContentLoaded', function() {
-    {% if active_tab == 'report' %}
-    initTrendChart();
-    {% endif %}
   });
+  {% endif %}
 </script>
 {% endblock %}
