@@ -1,5 +1,8 @@
 from datetime import datetime, date, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+import threading
+import time
+from types import SimpleNamespace
 import sqlalchemy as sa
 from db import db
 from models import (
@@ -9,6 +12,37 @@ from models import (
     TankLevelTank,
     TankLevelReading,
 )
+
+_CACHE_LOCK = threading.Lock()
+_TABLES_CACHE = {}     # engine_id -> expires_at
+_FACTORS_CACHE = {'data': None, 'expires_at': 0.0}
+_CHARTS_CACHE = {}     # (model_key, gas_lower) -> (rows, expires_at)
+_TANKS_CACHE = {}      # tank_id -> (dict_or_none, expires_at)
+_PREV_CACHE = {}       # (tank_id, ref_date_iso) -> (summary_or_none, expires_at)
+
+
+def _cache_enabled() -> bool:
+    """Bypass in-process cache on SQLite (tests) so fixtures stay completely isolated."""
+    try:
+        return db.engine.dialect.name != 'sqlite'
+    except Exception:
+        return False
+
+
+def clear_tank_level_cache(scope: str = None):
+    """Invalidate cached tank metadata/charts/factors/previous-reading snapshots after writes."""
+    with _CACHE_LOCK:
+        if scope in (None, 'tables'):
+            _TABLES_CACHE.clear()
+        if scope in (None, 'factors'):
+            _FACTORS_CACHE['data'] = None
+            _FACTORS_CACHE['expires_at'] = 0.0
+        if scope in (None, 'charts'):
+            _CHARTS_CACHE.clear()
+        if scope in (None, 'tanks'):
+            _TANKS_CACHE.clear()
+        if scope in (None, 'readings'):
+            _PREV_CACHE.clear()
 
 try:
     from zoneinfo import ZoneInfo
@@ -84,11 +118,20 @@ REQUIRED_TABLES = {
 
 
 def tank_tables_installed() -> bool:
-    """Return True only if all 5 tank_level_* tables exist in the configured DB."""
+    """Return True only if all 5 tank_level_* tables exist in the configured DB (cached on Postgres)."""
     try:
-        insp = sa.inspect(db.engine)
+        eng = db.engine
+        if _cache_enabled():
+            exp = _TABLES_CACHE.get(id(eng), 0.0)
+            if time.monotonic() < exp:
+                return True
+        insp = sa.inspect(eng)
         existing = set(insp.get_table_names())
-        return REQUIRED_TABLES.issubset(existing)
+        ok = REQUIRED_TABLES.issubset(existing)
+        if ok and _cache_enabled():
+            with _CACHE_LOCK:
+                _TABLES_CACHE[id(eng)] = time.monotonic() + 300.0
+        return ok
     except Exception:
         return False
 
@@ -116,14 +159,30 @@ def normalize_pressure_unit(unit: str) -> str:
 
 
 def get_gas_factors(gas_name: str):
-    """Fetch (kg_per_litre, sm3_per_kg) from DB or defaults."""
+    """Fetch (kg_per_litre, sm3_per_kg) from cache/DB or defaults."""
     canonical = normalize_gas_name(gas_name)
     try:
-        row = TankLevelFactor.query.filter(
-            sa.func.lower(TankLevelFactor.gas) == canonical.lower()
-        ).first()
-        if row:
-            return float(row.kg_per_litre), float(row.sm3_per_kg)
+        now = time.monotonic()
+        if _cache_enabled():
+            with _CACHE_LOCK:
+                cached = _FACTORS_CACHE['data'] if now < _FACTORS_CACHE['expires_at'] else None
+            if cached is not None:
+                if canonical in cached:
+                    return cached[canonical]
+            else:
+                all_rows = TankLevelFactor.query.all()
+                mapping = {normalize_gas_name(r.gas): (float(r.kg_per_litre), float(r.sm3_per_kg)) for r in all_rows}
+                with _CACHE_LOCK:
+                    _FACTORS_CACHE['data'] = mapping
+                    _FACTORS_CACHE['expires_at'] = now + 120.0
+                if canonical in mapping:
+                    return mapping[canonical]
+        else:
+            row = TankLevelFactor.query.filter(
+                sa.func.lower(TankLevelFactor.gas) == canonical.lower()
+            ).first()
+            if row:
+                return float(row.kg_per_litre), float(row.sm3_per_kg)
     except Exception:
         pass
     d = DEFAULT_FACTORS.get(canonical, {'kg_per_litre': 1.0, 'sm3_per_kg': 1.0})
@@ -131,30 +190,84 @@ def get_gas_factors(gas_name: str):
 
 
 def get_chart_rows(model_name: str, gas_name: str):
-    """Return sorted [(mmwc, litres), ...] for model_name and gas."""
+    """Return sorted [(mmwc, litres), ...] for model_name and gas (1 joined query, cached)."""
     canonical = normalize_gas_name(gas_name)
     model_key = (model_name or '13K17VEN').strip().upper()
+    cache_key = (model_key, canonical.lower())
     try:
-        m = TankLevelModel.query.filter(
-            sa.func.upper(TankLevelModel.model_name) == model_key
-        ).first()
-        if m:
-            rows = (
-                TankLevelChartRow.query
-                .filter(
-                    TankLevelChartRow.model_id == m.id,
-                    sa.func.lower(TankLevelChartRow.gas) == canonical.lower(),
-                )
-                .order_by(TankLevelChartRow.mmwc.asc())
-                .all()
+        now = time.monotonic()
+        if _cache_enabled():
+            with _CACHE_LOCK:
+                hit = _CHARTS_CACHE.get(cache_key)
+                if hit and now < hit[1]:
+                    return list(hit[0])
+        rows = (
+            db.session.query(TankLevelChartRow.mmwc, TankLevelChartRow.litres)
+            .join(TankLevelModel, TankLevelChartRow.model_id == TankLevelModel.id)
+            .filter(
+                sa.func.upper(TankLevelModel.model_name) == model_key,
+                sa.func.lower(TankLevelChartRow.gas) == canonical.lower(),
             )
-            if rows and len(rows) >= 2:
-                return [(float(r.mmwc), float(r.litres)) for r in rows]
+            .order_by(TankLevelChartRow.mmwc.asc())
+            .all()
+        )
+        if rows and len(rows) >= 2:
+            pts = [(float(r[0]), float(r[1])) for r in rows]
+            if _cache_enabled():
+                with _CACHE_LOCK:
+                    _CHARTS_CACHE[cache_key] = (pts, now + 120.0)
+            return list(pts)
     except Exception:
         pass
     if model_key == '13K17VEN' and canonical in CHART_13K17VEN:
         return list(CHART_13K17VEN[canonical])
     return []
+
+
+def get_tank_meta(tank_id: int):
+    """Fetch tank conversion metadata dict (cached 120s on Postgres to avoid per-keystroke DB round-trips)."""
+    now = time.monotonic()
+    if _cache_enabled():
+        with _CACHE_LOCK:
+            hit = _TANKS_CACHE.get(tank_id)
+            if hit and now < hit[1]:
+                return hit[0]
+    tank = TankLevelTank.query.get(tank_id)
+    meta = None
+    if tank:
+        meta = {
+            'id': tank.id,
+            'gas': tank.gas,
+            'gauge_type': tank.gauge_type,
+            'chart_model': tank.chart_model or '13K17VEN',
+            'full_level_litres': float(tank.full_level_litres) if tank.full_level_litres is not None else None,
+            'default_pressure_unit': tank.default_pressure_unit,
+        }
+    if _cache_enabled():
+        with _CACHE_LOCK:
+            _TANKS_CACHE[tank_id] = (meta, now + 120.0)
+    return meta
+
+
+def get_previous_valid_summary(tank_id: int, before_date: date):
+    """Cached lightweight previous-reading summary for live preview net-change."""
+    key = (tank_id, before_date.isoformat())
+    now = time.monotonic()
+    if _cache_enabled():
+        with _CACHE_LOCK:
+            hit = _PREV_CACHE.get(key)
+            if hit and now < hit[1]:
+                return hit[0]
+    prev_r = get_previous_valid_reading(tank_id, before_date)
+    summary = (
+        SimpleNamespace(kg=float(prev_r.kg), reading_date=prev_r.reading_date)
+        if (prev_r and prev_r.kg is not None)
+        else None
+    )
+    if _cache_enabled():
+        with _CACHE_LOCK:
+            _PREV_CACHE[key] = (summary, now + 60.0)
+    return summary
 
 
 def parse_positive_decimal(raw_val, max_decimals: int = None, max_value: float = None, field_name: str = 'Reading'):

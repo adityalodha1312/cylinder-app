@@ -11589,6 +11589,9 @@ from services.tank_level_service import (
     to_public_conversion_payload,
     format_net_change,
     get_previous_valid_reading,
+    get_previous_valid_summary,
+    get_tank_meta,
+    clear_tank_level_cache,
     enrich_readings_with_net_change,
     parse_chart_csv,
 )
@@ -11660,20 +11663,21 @@ def api_tank_calculate():
     full_level_litres = data.get('full_level_litres')
     reading_date_str = data.get('reading_date')
 
-    tank = None
-    if tank_id and tank_tables_installed():
+    tank_meta = None
+    tables_ok = tank_tables_installed() if tank_id else False
+    if tank_id and tables_ok:
         try:
-            tank = TankLevelTank.query.get(int(tank_id))
+            tank_meta = get_tank_meta(int(tank_id))
         except (ValueError, TypeError):
-            tank = None
-        if not tank:
+            tank_meta = None
+        if not tank_meta:
             return jsonify({'status': 'error', 'error': 'Tank not found.'}), 404
-        gas = tank.gas
-        gauge_type = tank.gauge_type
-        chart_model = tank.chart_model or '13K17VEN'
-        full_level_litres = float(tank.full_level_litres) if tank.full_level_litres is not None else None
+        gas = tank_meta['gas']
+        gauge_type = tank_meta['gauge_type']
+        chart_model = tank_meta['chart_model'] or '13K17VEN'
+        full_level_litres = tank_meta['full_level_litres']
         if not data.get('pressure_unit'):
-            pressure_unit = tank.default_pressure_unit
+            pressure_unit = tank_meta['default_pressure_unit']
 
     calc = convert_tank_reading(
         gas=gas,
@@ -11685,12 +11689,12 @@ def api_tank_calculate():
         full_level_litres=full_level_litres,
     )
     payload = to_public_conversion_payload(calc)
-    if tank and calc.get('status') not in ('error', 'below chart range') and tank_tables_installed():
+    if tank_meta and calc.get('status') not in ('error', 'below chart range') and tables_ok:
         try:
             ref_date = datetime.strptime(reading_date_str, '%Y-%m-%d').date() if reading_date_str else get_ist_today()
         except ValueError:
             ref_date = get_ist_today()
-        prev_r = get_previous_valid_reading(tank.id, ref_date)
+        prev_r = get_previous_valid_summary(tank_meta['id'], ref_date)
         payload['net_change'] = format_net_change(calc.get('kg_raw'), ref_date, prev_r, is_test=False)
     status_code = 400 if calc.get('status') == 'error' else 200
     return jsonify(payload), status_code
@@ -11919,6 +11923,7 @@ def api_tank_reading_save():
             db.session.rollback()
             return jsonify({'success': False, 'error': err_msg}), code
         db.session.commit()
+        clear_tank_level_cache('readings')
         return jsonify({
             'success': True,
             'reading': out,
@@ -12001,6 +12006,7 @@ def api_tank_readings_batch_save():
                 results.append({'tank_id': tank.id, 'tank_name': tank.name, 'success': False, 'error': err_msg})
                 continue
             db.session.commit()
+            clear_tank_level_cache('readings')
             saved_count += 1
             results.append({
                 'tank_id': tank.id,
@@ -12254,6 +12260,7 @@ def admin_tank_level_tank_create():
     )
     db.session.add(t)
     db.session.commit()
+    clear_tank_level_cache('tanks')
     flash(f"Tank '{name}' created.", "success")
     return redirect('/admin/tanks?tab=setup')
 
@@ -12331,6 +12338,7 @@ def admin_tank_level_tank_edit():
     tank.is_active = is_active
     tank.updated_at = datetime.utcnow()
     db.session.commit()
+    clear_tank_level_cache('tanks')
     flash(f"Tank '{tank.name}' updated.", "success")
     return redirect('/admin/tanks?tab=setup')
 
@@ -12346,6 +12354,7 @@ def admin_tank_level_tank_toggle():
         tank.is_active = not bool(tank.is_active)
         tank.updated_at = datetime.utcnow()
         db.session.commit()
+        clear_tank_level_cache('tanks')
         flash(f"Tank '{tank.name}' {'activated' if tank.is_active else 'deactivated'}.", "info")
     return redirect('/admin/tanks?tab=setup')
 
@@ -12366,6 +12375,7 @@ def admin_tank_level_tank_delete():
         return redirect('/admin/tanks?tab=setup')
     db.session.delete(tank)
     db.session.commit()
+    clear_tank_level_cache('tanks')
     flash(f"Tank '{tank.name}' deleted.", "success")
     return redirect('/admin/tanks?tab=setup')
 
@@ -12396,6 +12406,7 @@ def admin_tank_level_factors_update():
     else:
         db.session.add(TankLevelFactor(gas=gas, kg_per_litre=kg_val, sm3_per_kg=sm3_val))
     db.session.commit()
+    clear_tank_level_cache('factors')
     flash(f"Updated factors for {gas}.", "success")
     return redirect('/admin/tanks?tab=setup')
 
@@ -12471,6 +12482,7 @@ def admin_tank_level_charts_upload():
         for m_val, l_val in pts:
             db.session.add(TankLevelChartRow(model_id=model_obj.id, gas=g_name, mmwc=m_val, litres=l_val))
     db.session.commit()
+    clear_tank_level_cache('charts')
     flash(f"Saved chart model '{model_name}' ({sum(len(v) for v in resolved.values())} rows).", "success")
     return redirect('/admin/tanks?tab=setup')
 
@@ -12487,6 +12499,7 @@ def admin_tank_reading_toggle_test(reading_id):
     r.is_test = not bool(r.is_test)
     r.updated_at = datetime.utcnow()
     db.session.commit()
+    clear_tank_level_cache('readings')
     if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return jsonify({'success': True, 'id': r.id, 'is_test': bool(r.is_test)})
     return redirect('/admin/tanks?tab=report')

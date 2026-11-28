@@ -608,22 +608,29 @@
 
     updateSaveButtonLabels();
     if (st.calcTimer) clearTimeout(st.calcTimer);
-    st.calcTimer = setTimeout(() => runPreview(tankId), 150);
+    st.calcTimer = setTimeout(() => runPreview(tankId), 80);
   }
 
   async function runPreview(tankId) {
     const t = state.tanks.find(x => x.id === tankId);
     const st = state.inputs[tankId];
     if (!t || !st) return;
+    if (st.abortCtrl) {
+      st.abortCtrl.abort();
+      st.abortCtrl = null;
+    }
     if (!st.reading.trim()) {
       st.calc = null;
       updateLiveBoxes(t, st);
       return;
     }
+    const ctrl = new AbortController();
+    st.abortCtrl = ctrl;
     try {
       const res = await fetch('/api/tanks/calculate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: ctrl.signal,
         body: JSON.stringify({
           tank_id: t.id,
           reading: st.reading,
@@ -633,10 +640,14 @@
         })
       });
       st.calc = await res.json();
+      updateLiveBoxes(t, st);
     } catch (e) {
+      if (e && e.name === 'AbortError') return;
       st.calc = { status: 'error', error: 'Preview failed' };
+      updateLiveBoxes(t, st);
+    } finally {
+      if (st.abortCtrl === ctrl) st.abortCtrl = null;
     }
-    updateLiveBoxes(t, st);
   }
 
   function updateLiveBoxes(t, st) {
