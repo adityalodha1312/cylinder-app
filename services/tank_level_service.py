@@ -87,6 +87,10 @@ DEFAULT_FACTORS = {
     'Argon':    {'kg_per_litre': 1.3930, 'sm3_per_kg': 0.6170},
 }
 
+GAS_OUTPUT_MULTIPLIERS = {
+    'Nitrogen': 0.90,
+}
+
 CHART_13K17VEN = {
     'Nitrogen': [
         (400.0, 767.0), (800.0, 1838.0), (1200.0, 2910.0), (1600.0, 3981.0),
@@ -418,10 +422,11 @@ def convert_tank_reading(
     else:
         kg_per_l, sm3_per_kg = get_gas_factors(canonical_gas)
 
+    output_mult = GAS_OUTPUT_MULTIPLIERS.get(canonical_gas, 1.0)
     kg = None
     sm3 = None
     if litres is not None:
-        kg = litres * kg_per_l
+        kg = litres * kg_per_l * output_mult
         sm3 = kg * sm3_per_kg
 
     return {

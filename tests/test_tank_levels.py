@@ -17,6 +17,7 @@ from models import (
 from services.tank_level_service import (
     CHART_13K17VEN,
     DEFAULT_FACTORS,
+    GAS_OUTPUT_MULTIPLIERS,
     GAUGE_PLATE,
     GAUGE_DIRECT,
     convert_tank_reading,
@@ -77,27 +78,34 @@ def tank_client():
 
 
 def test_every_chart_row_for_each_gas():
-    """Verify exact conversion at every chart row for Oxygen, Nitrogen, and Argon."""
+    """Verify exact conversion at every chart row for Oxygen, Nitrogen (90%), and Argon."""
     for gas, rows in CHART_13K17VEN.items():
         kf = DEFAULT_FACTORS[gas]['kg_per_litre']
         sf = DEFAULT_FACTORS[gas]['sm3_per_kg']
+        mult = GAS_OUTPUT_MULTIPLIERS.get(gas, 1.0)
         for idx, (mmwc, litres) in enumerate(rows):
             res = convert_tank_reading(gas=gas, gauge_type=GAUGE_PLATE, reading_raw=mmwc, chart_model='13K17VEN')
             expected_status = 'Full' if idx == len(rows) - 1 else 'ok'
             assert res['status'] == expected_status
             assert res['_litres'] == pytest.approx(litres, abs=0.01)
-            expected_kg = litres * kf
+            expected_kg = litres * kf * mult
             expected_sm3 = expected_kg * sf
             assert res['kg'] == pytest.approx(round(expected_kg, 1), abs=0.1)
             assert res['sm3'] == pytest.approx(round(expected_sm3, 1), abs=0.1)
 
 
 def test_required_conversion_benchmarks():
-    """Verify N2 2900, Ar 5000, N2 2100, and Direct litres 4.3."""
+    """Verify N2 (with 0.90 multiplier), Ar 5000, and Direct litres (O2 & N2)."""
+    n2_2000 = convert_tank_reading(gas='Nitrogen', gauge_type=GAUGE_PLATE, reading_raw=2000)
+    assert n2_2000['gauge_reading'] == pytest.approx(2000.0, abs=0.01)
+    assert n2_2000['_litres'] == pytest.approx(5053.0, abs=0.01)
+    assert n2_2000['kg'] == pytest.approx(3674.5, abs=0.1)
+    assert n2_2000['sm3'] == pytest.approx(3233.6, abs=0.1)
+
     n2_2900 = convert_tank_reading(gas='Nitrogen', gauge_type=GAUGE_PLATE, reading_raw=2900)
     assert n2_2900['_litres'] == pytest.approx(7463.75, abs=0.01)
-    assert n2_2900['kg'] == pytest.approx(6030.7, abs=0.1)
-    assert n2_2900['sm3'] == pytest.approx(5307.0, abs=0.1)
+    assert n2_2900['kg'] == pytest.approx(5427.6, abs=0.1)
+    assert n2_2900['sm3'] == pytest.approx(4776.3, abs=0.1)
 
     ar_5000 = convert_tank_reading(gas='Argon', gauge_type=GAUGE_PLATE, reading_raw=5000)
     assert ar_5000['_litres'] == pytest.approx(7446.0, abs=0.01)
@@ -105,13 +113,18 @@ def test_required_conversion_benchmarks():
     assert ar_5000['sm3'] == pytest.approx(6399.7, abs=0.1)
 
     n2_2100 = convert_tank_reading(gas='Nitrogen', gauge_type=GAUGE_PLATE, reading_raw=2100)
-    assert n2_2100['kg'] == pytest.approx(4299.2, abs=0.1)
-    assert n2_2100['sm3'] == pytest.approx(3783.3, abs=0.1)
+    assert n2_2100['kg'] == pytest.approx(3869.2, abs=0.1)
+    assert n2_2100['sm3'] == pytest.approx(3404.9, abs=0.1)
 
     dir_43 = convert_tank_reading(gas='Oxygen', gauge_type=GAUGE_DIRECT, reading_raw=4.3, full_level_litres=10000)
     assert dir_43['_litres'] == pytest.approx(4300.0, abs=0.01)
     assert dir_43['kg'] == pytest.approx(4910.6, abs=0.1)
     assert dir_43['sm3'] == pytest.approx(3781.2, abs=0.1)
+
+    n2_dir = convert_tank_reading(gas='Nitrogen', gauge_type=GAUGE_DIRECT, reading_raw=5.0, full_level_litres=10000)
+    assert n2_dir['gauge_reading'] == pytest.approx(5.0, abs=0.01)
+    assert n2_dir['kg'] == pytest.approx(3636.0, abs=0.1)
+    assert n2_dir['sm3'] == pytest.approx(3199.7, abs=0.1)
 
 
 def test_boundaries_below_full_and_above_full():
@@ -214,7 +227,8 @@ def test_daily_unique_batch_partial_test_flag_roles_and_no_litres(tank_client):
     d_next = r_next.get_json()['reading']
     assert d_next['days_since'] == 2
     assert d_next['change_label'] == 'Net decrease in period'
-    assert d_next['change_kg'] == pytest.approx(-1731.5, abs=0.2)
+    assert d_next['gauge_reading'] == pytest.approx(2100.0, abs=0.01)
+    assert d_next['change_kg'] == pytest.approx(-1558.3, abs=0.2)
 
     # Batch save with one bad row -> good row saves
     r_batch = tank_client.post('/api/tanks/readings/batch-save', json={
