@@ -325,7 +325,8 @@
     border-bottom: 1px solid var(--gray-bd);
   }
   .te-sticky-bar.te-kb-hidden,
-  body.sidebar-open .te-sticky-bar {
+  body.sidebar-open .te-sticky-bar,
+  body.te-kp-open .te-sticky-bar {
     display: none !important;
   }
   .te-save-btn {
@@ -341,6 +342,110 @@
     cursor: pointer;
   }
   .te-save-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* Custom mobile numeric keypad (prevents OS keyboard & viewport resize jump) */
+  .te-kp-native {
+    position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;
+  }
+  .te-kp-val-wrap {
+    flex: 1 1 auto; min-width: 0; min-height: 44px;
+    padding: 8px 8px 8px 12px;
+    display: flex; align-items: center; gap: 1px;
+    font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--dark-text); cursor: pointer;
+  }
+  .te-kp-ph { color: #9ca3af; font-weight: 600; font-size: 16px; }
+  .te-kp-cursor {
+    width: 2px; height: 20px; background: var(--green-700); border-radius: 1px;
+    animation: teBlink 1.05s steps(1) infinite;
+    flex: 0 0 auto;
+  }
+  @keyframes teBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .te-gauge-box.is-kp-active,
+  .te-pres-box.is-kp-active {
+    border-color: var(--green-700);
+    box-shadow: 0 0 0 3px rgba(15,110,86,0.14);
+  }
+  .te-pres-box {
+    flex: 1 1 auto; min-width: 0; min-height: 44px;
+    border: 1.5px solid var(--gray-bd); border-radius: 9px; background: #fff;
+    display: flex; align-items: center; position: relative;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .te-pres-box.is-locked { background: #f9fafb; }
+  .te-pres-box.is-locked .te-kp-val-wrap { color: var(--gray-text); cursor: default; }
+  .te-gauge-box.is-locked .te-kp-val-wrap { color: var(--gray-text); cursor: default; }
+
+  .te-keypad {
+    display: none;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: #eef0ec;
+    border-top: 1px solid #cfd3cb;
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.12);
+    padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 160;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .te-kp-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 7px; padding: 0 2px;
+    font-size: 12px; font-weight: 700; color: var(--green-900);
+  }
+  .te-kp-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .te-kp-echo {
+    background: #fff; border: 1px solid var(--gray-bd); border-radius: 999px;
+    padding: 2px 10px; font-size: 11.5px; font-weight: 700; color: #0f766e;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .te-kp-hide {
+    border: none; background: transparent; color: var(--green-700);
+    font-size: 13px; font-weight: 700; font-family: inherit; padding: 4px 6px;
+    cursor: pointer; flex-shrink: 0; min-height: 32px;
+  }
+  .te-kp-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .te-kp-key {
+    height: 48px;
+    background: #fff;
+    border: 1px solid #d5d8d0;
+    border-bottom-width: 2px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 1px;
+    font-size: 20px; font-weight: 600; font-family: inherit; color: var(--dark-text);
+    cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.06s, background 0.06s;
+  }
+  .te-kp-key:active { transform: scale(0.96); background: #e8ece6; }
+  .te-kp-key.fn { background: #e2e5de; font-size: 14px; font-weight: 700; }
+  .te-kp-key.fn:active { background: #d4d8cf; }
+  .te-kp-key.back { font-size: 18px; }
+  .te-kp-key.next {
+    grid-row: span 2; height: 103px;
+    background: var(--green-700); border-color: #094f3d; color: #fff;
+    font-size: 15px; font-weight: 700;
+  }
+  .te-kp-key.next:active { background: #0c5945; }
+  .te-kp-key.next small { font-size: 10.5px; font-weight: 500; opacity: 0.88; }
+  .te-kp-key.save {
+    background: #04342C; border-color: #02201b; color: #fff;
+    font-size: 13.5px; font-weight: 700;
+  }
+  .te-kp-key.save:disabled { opacity: 0.45; cursor: not-allowed; }
+  .te-kp-key.save:not(:disabled):active { background: #07473c; }
+
+  @media (max-width: 767px) {
+    body.te-kp-open .te-keypad { display: block; }
+    body.te-kp-open .bottom-nav { display: none !important; }
+    body.te-kp-open .te-wrap { padding-bottom: calc(280px + env(safe-area-inset-bottom, 0px)) !important; }
+    body.sidebar-open .te-keypad { display: none !important; }
+  }
 
   /* Inline feedback / summary banner */
   .te-summary-box {
@@ -466,6 +571,35 @@
 </div>
 {% endif %}
 
+<!-- Custom in-page numeric keypad (phone < 768px) -->
+<div id="te-keypad" class="te-keypad" role="dialog" aria-label="Numeric keypad">
+  <div class="te-kp-bar">
+    <span id="te-kp-title" class="te-kp-title">Gauge Reading</span>
+    <span id="te-kp-echo" class="te-kp-echo" style="display:none;"></span>
+    <button type="button" class="te-kp-hide" onclick="closeKeypad()">Hide &#9662;</button>
+  </div>
+  <div class="te-kp-grid">
+    <button type="button" class="te-kp-key" data-kp-key="1" onclick="pressKeypadKey('1')">1</button>
+    <button type="button" class="te-kp-key" data-kp-key="2" onclick="pressKeypadKey('2')">2</button>
+    <button type="button" class="te-kp-key" data-kp-key="3" onclick="pressKeypadKey('3')">3</button>
+    <button type="button" class="te-kp-key fn back" data-kp-action="back" onclick="pressKeypadBack()" aria-label="Backspace">&#9003;</button>
+
+    <button type="button" class="te-kp-key" data-kp-key="4" onclick="pressKeypadKey('4')">4</button>
+    <button type="button" class="te-kp-key" data-kp-key="5" onclick="pressKeypadKey('5')">5</button>
+    <button type="button" class="te-kp-key" data-kp-key="6" onclick="pressKeypadKey('6')">6</button>
+    <button type="button" class="te-kp-key fn" data-kp-action="clear" onclick="pressKeypadClear()">Clear</button>
+
+    <button type="button" class="te-kp-key" data-kp-key="7" onclick="pressKeypadKey('7')">7</button>
+    <button type="button" class="te-kp-key" data-kp-key="8" onclick="pressKeypadKey('8')">8</button>
+    <button type="button" class="te-kp-key" data-kp-key="9" onclick="pressKeypadKey('9')">9</button>
+    <button type="button" id="te-kp-next-btn" class="te-kp-key next" data-kp-action="next" onclick="pressKeypadNext()"><span>Next</span></button>
+
+    <button type="button" class="te-kp-key" data-kp-key="." onclick="pressKeypadKey('.')">.</button>
+    <button type="button" class="te-kp-key" data-kp-key="0" onclick="pressKeypadKey('0')">0</button>
+    <button type="button" id="te-kp-save-btn" class="te-kp-key save" data-kp-action="save" onclick="saveFromKeypad()">Save (0)</button>
+  </div>
+</div>
+
 <script>
   const IST_TODAY = {{ today_str | tojson }};
   const IST_YESTERDAY = {{ yesterday_str | tojson }};
@@ -480,6 +614,7 @@
   const state = {
     tanks: [],
     inputs: {},   // tankId -> { reading, pressure, pressure_unit, origReading, origPressure, origPressureUnit, isEditing, allowUpdate, calc, calcTimer, abortCtrl }
+    kp: { tankId: null, field: null },
     isSaving: false,
     loadedOnce: false
   };
@@ -622,6 +757,7 @@
         });
       }
       state.loadedOnce = true;
+      closeKeypad(true);
       renderAll(dateStr, opts);
     } catch (e) {
       pill.textContent = 'Offline error';
@@ -687,25 +823,38 @@
     const active = document.activeElement;
     if (active && active.id === 'te-date') return;
     const firstUnsaved = state.tanks.find(t => !t.reported_today);
-    if (!firstUnsaved) return;
-    const isPc = window.innerWidth >= 768;
-    const inp = document.querySelector(isPc ? `[data-pc-reading="${firstUnsaved.id}"]` : `[data-mob-reading="${firstUnsaved.id}"]`);
+    if (!firstUnsaved) {
+      closeKeypad();
+      return;
+    }
+    if (window.innerWidth < 768) {
+      openKeypad(firstUnsaved.id, 'reading');
+      return;
+    }
+    const inp = document.querySelector(`[data-pc-reading="${firstUnsaved.id}"]`);
     if (!inp || inp.readOnly) return;
     inp.focus({ preventScroll: true });
-    if (!isPc) scrollActiveCardIntoView(inp);
   }
 
   function focusTankRow(tankId) {
     const t = state.tanks.find(x => x.id === tankId);
     const st = state.inputs[tankId];
-    if (t && st && t.reported_today && !st.isEditing && window.innerWidth < 768) {
-      startEditTank(tankId, 'mob');
+    if (window.innerWidth < 768) {
+      if (t && st && t.reported_today && !st.isEditing) {
+        startEditTank(tankId, 'mob');
+      } else {
+        openKeypad(tankId, 'reading');
+      }
+      const card = document.querySelector(`[data-tank-card="${tankId}"]`);
+      if (card) {
+        card.classList.add('te-row-flash');
+        setTimeout(() => card.classList.remove('te-row-flash'), 1200);
+      }
       return;
     }
-    const isPc = window.innerWidth >= 768;
-    const inp = document.querySelector(isPc ? `[data-pc-reading="${tankId}"]` : `[data-mob-reading="${tankId}"]`);
+    const inp = document.querySelector(`[data-pc-reading="${tankId}"]`);
     if (!inp) return;
-    const row = inp.closest(isPc ? 'tr' : '.te-card');
+    const row = inp.closest('tr');
     if (row) {
       row.scrollIntoView({ behavior: 'smooth', block: 'center' });
       row.classList.add('te-row-flash');
@@ -812,9 +961,20 @@
     `;
   }
 
+  function renderKeypadDisplay(val, placeholder, isActive) {
+    const s = String(val == null ? '' : val);
+    const valHtml = s
+      ? `<span>${esc(s)}</span>`
+      : (isActive ? '' : `<span class="te-kp-ph">${esc(placeholder)}</span>`);
+    return valHtml + (isActive ? '<span class="te-kp-cursor"></span>' : '');
+  }
+
+  function isKpFieldActive(tankId, field) {
+    return Boolean(window.innerWidth < 768 && state.kp && state.kp.tankId === tankId && state.kp.field === field);
+  }
+
   function renderMobileCards() {
     const box = document.getElementById('te-mobile-list');
-    const editableIds = getEditableTankIds();
     box.innerHTML = state.tanks.map(t => {
       const st = ensureInput(t);
       const isDirect = t.gauge_type === 'direct_litres';
@@ -853,8 +1013,8 @@
       }
 
       const isLocked = Boolean(t.reported_today && !st.isEditing);
-      const editPos = editableIds.indexOf(t.id);
-      const enterHint = (editPos >= 0 && editPos < editableIds.length - 1) ? 'next' : 'done';
+      const activeRead = !isLocked && isKpFieldActive(t.id, 'reading');
+      const activePres = !isLocked && isKpFieldActive(t.id, 'pressure');
 
       return `
         <div class="te-card ${t.reported_today ? 'is-saved' : ''}" data-tank-card="${t.id}">
@@ -865,15 +1025,12 @@
           <div class="te-last-line">${formatLastLine(t)}</div>
           <div class="te-field-block">
             <label class="te-fld-lbl">Gauge Reading</label>
-            <div class="te-gauge-box ${isLocked ? 'is-locked' : ''}" onclick="const inp=this.querySelector('input'); if(inp && !inp.readOnly) inp.focus();">
-              <input type="text" inputmode="decimal" autocomplete="off" autocapitalize="off"
-                enterkeyhint="${enterHint}"
-                class="te-gauge-input" data-mob-reading="${t.id}"
-                placeholder="0" value="${esc(st.reading)}"
-                ${isLocked ? 'readonly' : ''}
-                onfocus="onMobFieldFocus(this)"
-                oninput="onFieldChange(${t.id}, 'reading', this.value, 'mob')"
-                onkeydown="handleNavKey(event, ${t.id}, 'mob', 'reading')">
+            <div id="mob-box-reading-${t.id}" class="te-gauge-box ${isLocked ? 'is-locked' : ''} ${activeRead ? 'is-kp-active' : ''}"
+              onclick="${isLocked ? '' : `openKeypad(${t.id}, 'reading')`}">
+              <input type="text" inputmode="none" readonly tabindex="-1"
+                class="te-kp-native" data-mob-reading="${t.id}"
+                placeholder="0" value="${esc(st.reading)}" aria-label="${esc(t.name)} Gauge Reading">
+              <div class="te-kp-val-wrap" id="mob-disp-reading-${t.id}">${renderKeypadDisplay(st.reading, '0', activeRead)}</div>
               <span class="te-in-unit ${isDirect ? 'is-direct' : ''}">${unitSuf}</span>
             </div>
             <div id="mob-echo-${t.id}">${renderReadingEcho(t, st.reading)}</div>
@@ -881,17 +1038,16 @@
           <div class="te-field-block">
             <label class="te-fld-lbl te-lbl-norm">Pressure (optional)</label>
             <div class="te-pressure-row">
-              <input type="text" inputmode="decimal" autocomplete="off" autocapitalize="off"
-                enterkeyhint="${enterHint}"
-                class="te-input ${isLocked ? 'is-locked' : ''}" data-mob-pressure="${t.id}"
-                placeholder="Optional" value="${esc(st.pressure)}"
-                ${isLocked ? 'readonly' : ''}
-                onfocus="onMobFieldFocus(this)"
-                oninput="onFieldChange(${t.id}, 'pressure', this.value, 'mob')"
-                onkeydown="handleNavKey(event, ${t.id}, 'mob', 'pressure')">
+              <div id="mob-box-pressure-${t.id}" class="te-pres-box ${isLocked ? 'is-locked' : ''} ${activePres ? 'is-kp-active' : ''}"
+                onclick="${isLocked ? '' : `openKeypad(${t.id}, 'pressure')`}">
+                <input type="text" inputmode="none" readonly tabindex="-1"
+                  class="te-kp-native" data-mob-pressure="${t.id}"
+                  placeholder="Optional" value="${esc(st.pressure)}" aria-label="${esc(t.name)} Pressure">
+                <div class="te-kp-val-wrap" id="mob-disp-pressure-${t.id}">${renderKeypadDisplay(st.pressure, 'Optional', activePres)}</div>
+              </div>
               <select class="te-unit-sel ${isLocked ? 'is-locked' : ''}" data-mob-unit="${t.id}"
                 ${isLocked ? 'disabled' : ''}
-                onfocus="onMobFieldFocus(this)"
+                onfocus="closeKeypad()"
                 onchange="onFieldChange(${t.id}, 'pressure_unit', this.value, 'mob')">
                 ${unitOpts}
               </select>
@@ -1006,14 +1162,17 @@
     syncDockedSaveBar();
 
     const usePc = mode === 'pc' || window.innerWidth >= 768;
-    const inp = document.querySelector(usePc ? `[data-pc-reading="${tankId}"]` : `[data-mob-reading="${tankId}"]`);
+    if (!usePc) {
+      openKeypad(tankId, 'reading');
+      return;
+    }
+    const inp = document.querySelector(`[data-pc-reading="${tankId}"]`);
     if (inp) {
       inp.focus({ preventScroll: true });
       try {
         const len = inp.value.length;
         inp.setSelectionRange(len, len);
       } catch (e) {}
-      if (!usePc) scrollActiveCardIntoView(inp);
     }
   }
 
@@ -1025,6 +1184,7 @@
       st.abortCtrl.abort();
       st.abortCtrl = null;
     }
+    if (state.kp && state.kp.tankId === tankId) closeKeypad(true);
     st.reading = st.origReading;
     st.pressure = st.origPressure;
     st.pressure_unit = st.origPressureUnit;
@@ -1045,6 +1205,162 @@
     } else {
       startEditTank(tankId, window.innerWidth >= 768 ? 'pc' : 'mob');
     }
+  }
+
+  /* ── Custom mobile keypad controller ── */
+  function refreshMobFieldDisplay(tankId, field) {
+    const st = state.inputs[tankId];
+    if (!st) return;
+    const isRead = field === 'reading';
+    const val = isRead ? st.reading : st.pressure;
+    const ph = isRead ? '0' : 'Optional';
+    const disp = document.getElementById(`mob-disp-${field}-${tankId}`);
+    if (disp) disp.innerHTML = renderKeypadDisplay(val, ph, isKpFieldActive(tankId, field));
+    const box = document.getElementById(`mob-box-${field}-${tankId}`);
+    if (box) box.classList.toggle('is-kp-active', isKpFieldActive(tankId, field));
+    const nat = document.querySelector(`[data-mob-${field}="${tankId}"]`);
+    if (nat && nat.value !== val) nat.value = val;
+  }
+
+  function syncKeypadUI() {
+    const kp = state.kp;
+    const isOpen = Boolean(window.innerWidth < 768 && kp && kp.tankId != null);
+    document.body.classList.toggle('te-kp-open', isOpen);
+    if (!isOpen) return;
+
+    const t = state.tanks.find(x => x.id === kp.tankId);
+    const st = state.inputs[kp.tankId];
+    if (!t || !st) {
+      closeKeypad(true);
+      return;
+    }
+
+    const titleEl = document.getElementById('te-kp-title');
+    if (titleEl) {
+      titleEl.textContent = `${t.name} · ${kp.field === 'pressure' ? 'Pressure' : 'Gauge Reading'}`;
+    }
+
+    const echoEl = document.getElementById('te-kp-echo');
+    if (echoEl) {
+      if (kp.field === 'reading' && t.gauge_type === 'direct_litres' && st.reading.trim() && !isNaN(Number(st.reading)) && Number(st.reading) > 0) {
+        echoEl.style.display = 'inline-block';
+        echoEl.textContent = `= ${fmtNum(Number(st.reading) * 1000, 0)} L`;
+      } else if (kp.field === 'reading' && st.calc && st.calc.kg != null) {
+        echoEl.style.display = 'inline-block';
+        echoEl.textContent = `${fmtNum(st.calc.kg, 1)} kg`;
+      } else {
+        echoEl.style.display = 'none';
+      }
+    }
+
+    const editableIds = getEditableTankIds();
+    const pos = editableIds.indexOf(t.id);
+    const nextBtn = document.getElementById('te-kp-next-btn');
+    if (nextBtn) {
+      if (pos >= 0 && pos < editableIds.length - 1) {
+        const nextTank = state.tanks.find(x => x.id === editableIds[pos + 1]);
+        nextBtn.innerHTML = `<span>Next</span><small>${esc(nextTank ? nextTank.name : '')}</small>`;
+      } else {
+        nextBtn.innerHTML = `<span>Done</span><small>Close pad</small>`;
+      }
+    }
+
+    const saveBtn = document.getElementById('te-kp-save-btn');
+    if (saveBtn) {
+      const n = countReadyToSave();
+      saveBtn.textContent = state.isSaving ? 'Saving...' : `Save (${n})`;
+      saveBtn.disabled = state.isSaving || n === 0;
+    }
+  }
+
+  function openKeypad(tankId, field) {
+    if (window.innerWidth >= 768) return;
+    const t = state.tanks.find(x => x.id === tankId);
+    const st = state.inputs[tankId];
+    if (!t || !st) return;
+    if (t.reported_today && !st.isEditing) return;
+
+    const prev = state.kp ? { ...state.kp } : { tankId: null, field: null };
+    state.kp = { tankId, field: field === 'pressure' ? 'pressure' : 'reading' };
+
+    if (prev.tankId != null && (prev.tankId !== tankId || prev.field !== state.kp.field)) {
+      refreshMobFieldDisplay(prev.tankId, prev.field);
+    }
+    refreshMobFieldDisplay(tankId, state.kp.field);
+    syncKeypadUI();
+
+    const card = document.querySelector(`[data-tank-card="${tankId}"]`);
+    if (card) scrollActiveCardIntoView(card);
+  }
+
+  function closeKeypad(skipSync) {
+    const prev = state.kp ? { ...state.kp } : { tankId: null, field: null };
+    state.kp = { tankId: null, field: null };
+    document.body.classList.remove('te-kp-open');
+    if (prev.tankId != null) {
+      refreshMobFieldDisplay(prev.tankId, prev.field);
+    }
+    if (!skipSync) syncDockedSaveBar();
+  }
+
+  function setActiveKeypadValue(nextVal) {
+    const kp = state.kp;
+    if (!kp || kp.tankId == null) return;
+    onFieldChange(kp.tankId, kp.field, nextVal, 'mob');
+    refreshMobFieldDisplay(kp.tankId, kp.field);
+    syncKeypadUI();
+  }
+
+  function pressKeypadKey(ch) {
+    const kp = state.kp;
+    if (!kp || kp.tankId == null) return;
+    const st = state.inputs[kp.tankId];
+    if (!st) return;
+    const cur = String(st[kp.field] || '');
+    if (ch === '.') {
+      if (cur.includes('.')) return;
+      setActiveKeypadValue(cur === '' ? '0.' : cur + '.');
+      return;
+    }
+    if (!/^\d$/.test(ch)) return;
+    if (cur.length >= 12) return;
+    if (cur === '0') {
+      setActiveKeypadValue(ch);
+    } else {
+      setActiveKeypadValue(cur + ch);
+    }
+  }
+
+  function pressKeypadBack() {
+    const kp = state.kp;
+    if (!kp || kp.tankId == null) return;
+    const st = state.inputs[kp.tankId];
+    if (!st) return;
+    const cur = String(st[kp.field] || '');
+    if (!cur) return;
+    setActiveKeypadValue(cur.slice(0, -1));
+  }
+
+  function pressKeypadClear() {
+    const kp = state.kp;
+    if (!kp || kp.tankId == null) return;
+    setActiveKeypadValue('');
+  }
+
+  function pressKeypadNext() {
+    const kp = state.kp;
+    if (!kp || kp.tankId == null) return;
+    const editableIds = getEditableTankIds();
+    const pos = editableIds.indexOf(kp.tankId);
+    if (pos >= 0 && pos < editableIds.length - 1) {
+      openKeypad(editableIds[pos + 1], 'reading');
+    } else {
+      closeKeypad();
+    }
+  }
+
+  function saveFromKeypad() {
+    saveAllReadings();
   }
 
   function onFieldChange(tankId, field, value, source) {
@@ -1115,6 +1431,11 @@
     const pcSt = document.getElementById(`pc-status-${t.id}`);
     if (pcRes) pcRes.innerHTML = renderPcResultCell(st.calc);
     if (pcSt) pcSt.innerHTML = renderPcStatusCell(t, st);
+    syncKeypadUI();
+    if (window.innerWidth < 768 && state.kp && state.kp.tankId != null) {
+      const activeCard = document.querySelector(`[data-tank-card="${state.kp.tankId}"]`);
+      if (activeCard) scrollActiveCardIntoView(activeCard);
+    }
   }
 
   function handleNavKey(ev, tankId, mode, field) {
@@ -1137,15 +1458,18 @@
   let teScrollTimer = null;
   function scrollActiveCardIntoView(el) {
     if (!el || window.innerWidth >= 768) return;
-    const card = el.closest('.te-card');
+    const card = el.closest ? el.closest('.te-card') : null;
     if (!card) return;
     const doAlign = () => {
       const vv = window.visualViewport;
       const vvHeight = vv ? vv.height : window.innerHeight;
       const vvTop = vv ? vv.offsetTop : 0;
       const topNavH = 62;
+      const kpOpen = document.body.classList.contains('te-kp-open');
+      const kpEl = kpOpen ? document.getElementById('te-keypad') : null;
+      const kpH = kpEl ? (kpEl.getBoundingClientRect().height || 260) : 0;
       const kbOpen = vv && (window.innerHeight - vv.height > 120);
-      const bottomClear = kbOpen ? 16 : 156;
+      const bottomClear = kpOpen ? (kpH + 14) : (kbOpen ? 16 : 164);
       const rect = card.getBoundingClientRect();
       const availBottom = vvTop + vvHeight - bottomClear;
       if (rect.top < vvTop + topNavH) {
@@ -1154,13 +1478,15 @@
         if (rect.height <= (availBottom - (vvTop + topNavH))) {
           window.scrollBy({ top: rect.bottom - availBottom, behavior: 'smooth' });
         } else {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.scrollBy({ top: rect.top - (vvTop + topNavH + 8), behavior: 'smooth' });
         }
       }
     };
     requestAnimationFrame(doAlign);
     if (teScrollTimer) clearTimeout(teScrollTimer);
-    teScrollTimer = setTimeout(doAlign, 280);
+    if (!document.body.classList.contains('te-kp-open')) {
+      teScrollTimer = setTimeout(doAlign, 220);
+    }
   }
 
   function onMobFieldFocus(el) {
@@ -1213,6 +1539,7 @@
       pcBtn.textContent = label;
       pcBtn.disabled = isDisabled;
     }
+    syncKeypadUI();
   }
 
   async function saveAllReadings() {
@@ -1308,23 +1635,44 @@
     saveAllReadings();
   }
 
+  document.getElementById('te-date').addEventListener('focus', function() {
+    closeKeypad();
+  });
   document.getElementById('te-date').addEventListener('change', function() {
     loadTanks(this.value || IST_TODAY);
   });
-  window.addEventListener('resize', syncDockedSaveBar);
+  window.addEventListener('resize', function() {
+    if (window.innerWidth >= 768) closeKeypad(true);
+    syncDockedSaveBar();
+  });
+  document.addEventListener('keydown', function(ev) {
+    if (window.innerWidth >= 768 || !state.kp || state.kp.tankId == null) return;
+    if (ev.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(ev.target.tagName) && !ev.target.readOnly) return;
+    if (/^\d$/.test(ev.key) || ev.key === '.') {
+      ev.preventDefault();
+      pressKeypadKey(ev.key);
+    } else if (ev.key === 'Backspace') {
+      ev.preventDefault();
+      pressKeypadBack();
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      pressKeypadNext();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeKeypad();
+    }
+  });
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
       syncDockedSaveBar();
-      const active = document.activeElement;
-      if (active && active.closest && active.closest('#te-mobile-list')) {
-        scrollActiveCardIntoView(active);
-      }
     });
   }
   window.addEventListener('tanks:tabchange', function(ev) {
     if (ev && ev.detail && ev.detail.tab === 'entry') {
       syncDockedSaveBar();
       requestAnimationFrame(() => focusFirstUnsaved());
+    } else {
+      closeKeypad(true);
     }
   });
   document.addEventListener('DOMContentLoaded', function() {

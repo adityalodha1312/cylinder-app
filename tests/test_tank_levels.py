@@ -280,6 +280,8 @@ def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
     assert 'Pressure (optional)' in html_def
     assert 'Already saved (tap to overwrite)' not in html_def
     assert 'All ${total} saved' in html_def
+    assert 'id="te-keypad"' in html_def
+    assert 'inputmode="none"' in html_def
 
     r_rep = tank_client.get('/admin/tanks?tab=report')
     assert r_rep.status_code == 200
