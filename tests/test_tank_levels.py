@@ -272,6 +272,9 @@ def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
     assert 'id="te-pc-tbody"' in html_def
     assert 'No tanks set up yet' in html_def
     assert 'history.pushState' in html_def
+    assert 'toggleTestFlag(' in html_def
+    assert 'Confirm test?' not in html_def
+    assert "cache: 'no-store'" in html_def
 
     r_rep = tank_client.get('/admin/tanks?tab=report')
     assert r_rep.status_code == 200
@@ -315,11 +318,59 @@ def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
     setup_res = tank_client.get('/api/admin/tanks/setup_data')
     assert setup_res.status_code == 200 and len(setup_res.get_json()['tanks_setup']) == 2
 
+    # Save a second reading on 2026-11-30 for Rep-O2 and verify 1-click toggle-test lifecycle
+    r2_save = tank_client.post('/api/tanks/reading/save', json={'tank_id': t_o2.id, 'reading_date': '2026-11-30', 'reading': 4.0})
+    r2_id = r2_save.get_json()['reading']['id']
+
+    # Non-admin rejected
+    with tank_client.session_transaction() as sess:
+        sess['user'] = {'username': 'drv1', 'role': 'driver', 'name': 'Driver'}
+    assert tank_client.post(f'/admin/tanks/reading/{r2_id}/toggle-test', json={}).status_code == 403
+
+    # Admin marks as test in 1 click (JSON empty body)
+    with tank_client.session_transaction() as sess:
+        sess['user'] = {'username': 'adm1', 'role': 'owner', 'name': 'Admin'}
+    assert tank_client.post('/admin/tanks/reading/999999/toggle-test', json={}).status_code == 404
+
+    t_on = tank_client.post(f'/admin/tanks/reading/{r2_id}/toggle-test', json={})
+    assert t_on.status_code == 200 and t_on.get_json()['is_test'] is True
+
+    rep_test = tank_client.get('/api/admin/tanks/reports?from_date=2026-11-01&to_date=2026-11-30').get_json()
+    assert rep_test['has_period_changes'] is False
+    o2_stock = [s for s in rep_test['per_tank_stock'] if s['tank_id'] == t_o2.id][0]
+    assert o2_stock['last_read_date'] == '2026-11-28'
+    assert len([c for c in rep_test['chart_readings'] if c['tank_id'] == t_o2.id]) == 1
+
+    # Excel export includes the row marked 'Test' with empty change
+    exp_t = tank_client.get('/admin/tanks/export?from_date=2026-11-01&to_date=2026-11-30&gas=Oxygen')
+    wb_t = load_workbook(BytesIO(exp_t.data))
+    rows_t = list(wb_t.active.iter_rows(min_row=2, values_only=True))
+    row_30 = [rw for rw in rows_t if rw[0] == '30 Nov 2026'][0]
+    assert row_30[10] == 'Test' and row_30[7] in ('', None)
+
+    # Admin unmarks in 1 click (empty POST with X-Requested-With) -> restored cleanly
+    t_off = tank_client.post(
+        f'/admin/tanks/reading/{r2_id}/toggle-test',
+        headers={'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+    )
+    assert t_off.status_code == 200 and t_off.get_json()['is_test'] is False
+    rep_restored = tank_client.get('/api/admin/tanks/reports?from_date=2026-11-01&to_date=2026-11-30').get_json()
+    assert rep_restored['has_period_changes'] is True
+    o2_stock2 = [s for s in rep_restored['per_tank_stock'] if s['tank_id'] == t_o2.id][0]
+    assert o2_stock2['last_read_date'] == '2026-11-30'
+
+    # Updating a test reading from Daily Entry clears is_test back to False
+    tank_client.post(f'/admin/tanks/reading/{r2_id}/toggle-test', json={})
+    r2_upd = tank_client.post('/api/tanks/reading/save', json={
+        'tank_id': t_o2.id, 'reading_date': '2026-11-30', 'reading': 4.5, 'allow_update': True
+    })
+    assert r2_upd.get_json()['reading']['is_test'] is False
+
+    # Alias and worker entry
     r_alias = tank_client.get('/admin/tanks/daily')
     assert r_alias.status_code == 302
     assert '/admin/tanks?tab=entry' in r_alias.headers['Location']
 
-    # Standalone worker entry still renders properly
     with tank_client.session_transaction() as sess:
         sess['user'] = {'username': 'drv1', 'role': 'driver', 'name': 'Driver'}
     r_worker = tank_client.get('/tanks/entry')

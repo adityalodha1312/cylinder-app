@@ -56,66 +56,49 @@
   .tk-btn-warn { border-color: #d97706; background: #d97706; color: #fff; }
   .tk-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-  /* Per-tank Stock Cards & Period Change Cards */
+  /* Per-tank Stock Cards + Net Change card in one unified responsive grid */
   .tk-stock-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  .tk-stock-card {
-    background: #fff; border: 1px solid var(--gray-bd); border-radius: 12px;
-    padding: 12px; min-width: 0;
-  }
-  .tk-stock-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;
-  }
-  .tk-stock-kg { font-size: 20px; font-weight: 800; color: var(--dark-text); }
-  .tk-stock-meta {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 12px; color: var(--gray-text); margin-top: 4px;
-  }
-  .tk-bar-bg {
-    width: 100%; height: 6px; background: #eeeee9; border-radius: 999px; overflow: hidden; margin-top: 8px;
-  }
-  .tk-bar-fill { height: 100%; border-radius: 999px; }
-
-  .tk-period-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 12px;
   }
-  .tk-kpi {
-    background: #fff; border: 1px solid var(--gray-bd); border-radius: 10px;
+  .tk-stock-card {
+    background: #fff; border: 1px solid var(--gray-bd); border-radius: 12px;
     padding: 10px 12px; min-width: 0;
   }
-  .tk-kpi-lbl { font-size: 11px; font-weight: 700; color: var(--gray-text); text-transform: uppercase; line-height: 1.2; }
-  .tk-kpi-val { font-size: 16px; font-weight: 800; color: var(--dark-text); margin-top: 4px; word-break: break-word; }
+  .tk-stock-kg { font-size: 17px; font-weight: 700; color: var(--dark-text); margin-top: 2px; }
+  .tk-stock-meta {
+    font-size: 11.5px; color: var(--gray-text); margin-top: 4px; word-break: break-word;
+  }
+  .tk-bar-bg {
+    width: 100%; height: 6px; background: #eeeee9; border-radius: 999px; overflow: hidden; margin-top: 6px;
+  }
+  .tk-bar-fill { height: 100%; border-radius: 999px; }
 
   /* Chart */
   .tk-chart-box { position: relative; height: 220px; width: 100%; }
 
-  /* Gas & status pills — unified per-gas palette */
+  /* Unified gas palette + test badge */
   .gas-pill {
-    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px;
     font-size: 11px; font-weight: 700; text-transform: uppercase;
   }
-  .gas-Oxygen   { background: #e0f7fa; color: #00838f; border: 1px solid #b2ebf2; }
-  .gas-Nitrogen { background: #f3e5f5; color: #6a1b9a; border: 1px solid #e1bee7; }
-  .gas-Argon    { background: #e8f0fe; color: #1a73e8; border: 1px solid #d2e3fc; }
+  .gas-Oxygen   { background: #e6f7f5; color: #0f766e; border: 1px solid #99f6e4; }
+  .gas-Nitrogen { background: #f3ecfc; color: #6b21a8; border: 1px solid #e9d5ff; }
+  .gas-Argon    { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
   .test-pill {
-    display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
-    padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 700;
+    display: inline-block; background: #f3f4f6; color: var(--gray-text); border: 1px solid var(--gray-bd);
+    padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; margin-left: 4px;
   }
 
   /* Phone cards vs PC table */
   .tk-mob-cards { display: flex; flex-direction: column; gap: 10px; }
   .tk-pc-table-wrap { display: none; }
   .tk-rcard { background: #fff; border: 1px solid var(--gray-bd); border-radius: 10px; padding: 10px; }
-  .tk-rcard.is-test-row { background: #fffbeb; border-color: #fde68a; }
+  .tk-rcard.is-test-row { color: var(--gray-text); background: #fafaf9; }
   .tk-rcard-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .tk-rcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12.5px; color: var(--dark-text); }
+  .tk-rcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12.5px; }
 
   /* Setup cards */
   .tk-setup-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -123,20 +106,20 @@
   .tk-actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
   @media (min-width: 768px) {
-    .tk-stock-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .tk-kpi { padding: 12px 16px; }
-    .tk-kpi-val { font-size: 20px; }
-    .tk-chart-box { height: 280px; }
+    .tk-stock-grid { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .tk-stock-card { padding: 12px 14px; }
+    .tk-stock-kg { font-size: 19px; }
+    .tk-chart-box { height: 260px; }
     .tk-mob-cards { display: none; }
-    .tk-pc-table-wrap { display: block; overflow-x: auto; }
+    .tk-pc-table-wrap { display: block; overflow-x: auto; padding: 0; }
     .tk-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .tk-table th {
-      background: var(--green-50); color: var(--green-900); font-weight: 700;
-      padding: 10px 8px; border-bottom: 1.5px solid var(--gray-bd); text-align: left;
-      white-space: nowrap; cursor: pointer; user-select: none;
+      background: #f9f9f7; color: var(--gray-text); font-weight: 600;
+      padding: 10px 10px; border-bottom: 1px solid var(--gray-bd); text-align: left;
+      white-space: nowrap; cursor: pointer; user-select: none; font-size: 12px;
     }
-    .tk-table td { padding: 9px 8px; border-bottom: 1px solid #eeeee9; white-space: nowrap; }
-    .tk-table tr.is-test-row td { background: #fffcf0; }
+    .tk-table td { padding: 10px; border-top: 1px solid #eeeee9; white-space: nowrap; }
+    .tk-table tr.is-test-row td { color: var(--gray-text); background: #fafaf9; }
     .tk-setup-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
     .tk-factors-grid { grid-template-columns: repeat(3, 1fr); }
   }
@@ -172,8 +155,8 @@
 
   <!-- TAB 2: REPORTS (lazy-loaded + refetched on open) -->
   <section id="tk-panel-report" style="display: {{ 'block' if active_tab == 'report' else 'none' }};">
+    <div id="tk-rep-toast" class="tk-card" style="display:none; font-size:13px; font-weight:600; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"></div>
     <div id="tk-rep-stock-cards" class="tk-stock-grid"></div>
-    <div id="tk-rep-period-row" class="tk-period-row"></div>
 
     <div class="tk-card">
       <details open id="tk-filter-details">
@@ -211,12 +194,14 @@
             <button type="button" class="tk-btn" onclick="resetReportFilters()">Reset</button>
             <a id="tk-export-link" href="/admin/tanks/export?from_date={{ from_date_str }}&to_date={{ to_date_str }}&tank_id={{ filter_tank_id }}&gas={{ filter_gas }}" class="tk-btn">Export Excel</a>
           </div>
+          <div style="font-size:12px; color:var(--gray-text); margin-top:8px;">The export follows these filters, including Gas.</div>
         </form>
       </details>
     </div>
 
     <div class="tk-card">
-      <div style="font-size:13.5px; font-weight:700; margin-bottom:8px;">Liquid Stock Over Time (kg)</div>
+      <div style="font-size:13.5px; font-weight:700; margin-bottom:4px;">Liquid Stock Over Time (kg)</div>
+      <div id="tk-chart-note" style="font-size:12px; color:var(--gray-text); margin-bottom:6px; display:none;"></div>
       <div class="tk-chart-box"><canvas id="tk-trend-chart"></canvas></div>
     </div>
 
@@ -228,15 +213,13 @@
           <tr>
             <th onclick="sortReportTable(0, 'num')">Date</th>
             <th onclick="sortReportTable(1, 'str')">Tank</th>
-            <th onclick="sortReportTable(2, 'str')">Gas</th>
-            <th onclick="sortReportTable(3, 'num')">Reading</th>
-            <th onclick="sortReportTable(4, 'num')">Pressure</th>
-            <th onclick="sortReportTable(5, 'num')">kg</th>
-            <th onclick="sortReportTable(6, 'num')">SM&sup3;</th>
-            <th onclick="sortReportTable(7, 'num')">Change (kg)</th>
-            <th onclick="sortReportTable(8, 'num')">Days Prev</th>
-            <th onclick="sortReportTable(9, 'str')">Status</th>
-            <th onclick="sortReportTable(10, 'str')">Test Flag</th>
+            <th onclick="sortReportTable(2, 'num')">Reading</th>
+            <th onclick="sortReportTable(3, 'num')">Pressure</th>
+            <th onclick="sortReportTable(4, 'num')">kg</th>
+            <th onclick="sortReportTable(5, 'num')">SM&sup3;</th>
+            <th onclick="sortReportTable(6, 'num')">Change</th>
+            <th onclick="sortReportTable(7, 'str')">Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody id="tk-rep-tbody"></tbody>
@@ -377,9 +360,9 @@
   const INITIAL_TANK_ID = {{ filter_tank_id | tojson }};
   const INITIAL_GAS = {{ filter_gas | tojson }};
   const GAS_COLORS = {
-    Oxygen:   '#00838f',
-    Nitrogen: '#6a1b9a',
-    Argon:    '#1a73e8'
+    Oxygen:   '#0D9488',
+    Nitrogen: '#7F3FBF',
+    Argon:    '#2563EB'
   };
 
   let currentTab = INITIAL_TAB;
@@ -477,15 +460,19 @@
         from_date: fromVal,
         to_date: toVal,
         tank_id: tankVal,
-        gas: gasVal
+        gas: gasVal,
+        _: String(Date.now())
       });
-      const res = await fetch(`/api/admin/tanks/reports?${qs.toString()}`);
+      const res = await fetch(`/api/admin/tanks/reports?${qs.toString()}`, { cache: 'no-store' });
       const data = await res.json();
-      if (!res.ok || !data.success) return;
+      if (!res.ok || !data.success) {
+        showReportToast((data && data.error) || 'Failed to load reports.', 'danger');
+        return;
+      }
       tankEl.dataset.pendingVal = '';
       renderReports(data, tankVal);
     } catch (e) {
-      // Keep current screen intact if offline
+      showReportToast('Failed to refresh reports. Check your connection.', 'danger');
     }
   }
 
@@ -498,69 +485,54 @@
     ).join('');
     syncExportHref();
 
-    // 2. Per-tank Stock Cards
+    // 2. Unified Summary Grid: Per-tank Stock Cards + Net Change card
     const cardsEl = document.getElementById('tk-rep-stock-cards');
     const stocks = data.per_tank_stock || [];
     if (!data.has_tanks) {
       cardsEl.innerHTML = '';
-    } else if (stocks.length === 0) {
-      cardsEl.innerHTML = '';
     } else {
-      cardsEl.innerHTML = stocks.map(s => {
+      const tankCardsHtml = stocks.map(s => {
         const gColor = GAS_COLORS[s.gas] || '#0F6E56';
-        const kgTxt = s.latest_kg != null ? `${fmtNum(s.latest_kg, 1)} kg` : 'No readings';
+        const kgTxt = s.latest_kg != null ? `${fmtNum(s.latest_kg, 0)} kg` : 'No readings';
         const pctTxt = s.pct_full != null ? `${fmtNum(s.pct_full, 0)}% full` : '—';
         const barPct = s.pct_full != null ? Math.max(0, Math.min(100, s.pct_full)) : 0;
-        const lastTxt = s.last_read_date_fmt ? `Last read: ${esc(s.last_read_date_fmt)}` : 'No valid readings yet';
+        const lastTxt = s.last_read_date_fmt ? `read ${esc(s.last_read_date_fmt.slice(0, 6))}` : 'no valid reading';
         return `
           <div class="tk-stock-card">
-            <div class="tk-stock-top">
-              <strong>${esc(s.tank_name)}${s.is_active ? '' : ' <small>(Inactive)</small>'}</strong>
-              <span class="gas-pill gas-${esc(s.gas)}">${esc(s.gas)}</span>
-            </div>
+            <div class="gas-dot-row"><span class="gas-dot gas-dot-${esc(s.gas)}"></span>${esc(s.tank_name)} &middot; ${esc(s.gas)}${s.is_active ? '' : ' (Inactive)'}</div>
             <div class="tk-stock-kg">${kgTxt}</div>
-            <div class="tk-stock-meta">
-              <span>${lastTxt}</span>
-              <strong style="color:${gColor};">${pctTxt}</strong>
-            </div>
             <div class="tk-bar-bg">
               <div class="tk-bar-fill" style="width:${barPct}%; background:${gColor};"></div>
             </div>
+            <div class="tk-stock-meta">${pctTxt} &middot; ${lastTxt}</div>
           </div>
         `;
       }).join('');
+
+      const netCardHtml = data.has_period_changes
+        ? `
+          <div class="tk-stock-card">
+            <div class="gas-dot-row">Net change (period)</div>
+            <div class="tk-stock-kg" style="font-size:15.5px; margin-top:4px;">
+              <span style="color:#b91c1c;">-${fmtNum(data.kpi_decrease_kg, 0)} kg</span>
+              &nbsp;/&nbsp;
+              <span style="color:#166534;">+${fmtNum(data.kpi_increase_kg, 0)} kg</span>
+            </div>
+            <div class="tk-stock-meta" style="margin-top:8px;">decrease / increase</div>
+          </div>`
+        : `
+          <div class="tk-stock-card">
+            <div class="gas-dot-row">Net change</div>
+            <div class="tk-stock-kg" style="color:var(--gray-text); font-size:16px; margin-top:4px;">Needs 2 readings</div>
+            <div class="tk-stock-meta" style="margin-top:8px;">per tank, in this period</div>
+          </div>`;
+      cardsEl.innerHTML = tankCardsHtml + netCardHtml;
     }
 
-    // 3. Period Change KPIs ('Needs 2 readings' instead of 0.0 kg when no tank has >=2 readings)
-    const periodEl = document.getElementById('tk-rep-period-row');
-    if (data.has_period_changes) {
-      periodEl.innerHTML = `
-        <div class="tk-kpi">
-          <div class="tk-kpi-lbl">Net Decrease in Period</div>
-          <div class="tk-kpi-val" style="color:#b91c1c;">${fmtNum(data.kpi_decrease_kg, 1)} kg</div>
-        </div>
-        <div class="tk-kpi">
-          <div class="tk-kpi-lbl">Net Increase in Period</div>
-          <div class="tk-kpi-val" style="color:var(--green-700);">+${fmtNum(data.kpi_increase_kg, 1)} kg</div>
-        </div>
-      `;
-    } else {
-      periodEl.innerHTML = `
-        <div class="tk-kpi">
-          <div class="tk-kpi-lbl">Net Decrease in Period</div>
-          <div class="tk-kpi-val" style="color:var(--gray-text); font-size:14.5px;">Needs 2 readings</div>
-        </div>
-        <div class="tk-kpi">
-          <div class="tk-kpi-lbl">Net Increase in Period</div>
-          <div class="tk-kpi-val" style="color:var(--gray-text); font-size:14.5px;">Needs 2 readings</div>
-        </div>
-      `;
-    }
-
-    // 4. Chart (beginAtZero + consistent gas colors + formatted dates)
+    // 3. Chart (beginAtZero + consistent gas colors + formatted dates)
     renderReportChart(data.chart_readings || []);
 
-    // 5. Empty vs Readings Cards / Table
+    // 4. Empty vs Readings Cards / Table
     const emptyEl = document.getElementById('tk-rep-empty');
     const mobCards = document.getElementById('tk-rep-mob-cards');
     const pcWrap = document.getElementById('tk-rep-pc-wrap');
@@ -589,57 +561,64 @@
     emptyEl.style.display = 'none';
     pcWrap.style.display = '';
 
-    mobCards.innerHTML = rows.map(r => `
-      <div class="tk-rcard ${r.is_test ? 'is-test-row' : ''}">
-        <div class="tk-rcard-top">
-          <div>
-            <strong>${esc(r.tank_name)}</strong>
-            <span class="gas-pill gas-${esc(r.tank_gas)}">${esc(r.tank_gas)}</span>
-            ${r.is_test ? '<span class="test-pill">TEST</span>' : ''}
+    mobCards.innerHTML = rows.map(r => {
+      const chgTxt = r.change_kg != null
+        ? `${r.change_kg > 0 ? '+' : '−'}${fmtNum(Math.abs(r.change_kg), 1)} kg${r.days_since != null ? ' (' + r.days_since + 'd)' : ''}`
+        : (r.change_label || '—');
+      return `
+        <div class="tk-rcard ${r.is_test ? 'is-test-row' : ''}">
+          <div class="tk-rcard-top">
+            <div>
+              <span class="gas-dot-row"><span class="gas-dot gas-dot-${esc(r.tank_gas)}"></span><strong style="color:inherit;">${esc(r.tank_name)}</strong></span>
+              ${r.is_test ? '<span class="test-pill">Test</span>' : ''}
+            </div>
+            <span style="font-size:12px; color:var(--gray-text);">${esc(r.reading_date_fmt)}</span>
           </div>
-          <span style="font-size:12px; color:var(--gray-text);">${esc(r.reading_date_fmt)}</span>
-        </div>
-        <div class="tk-rcard-grid">
-          <div>Reading: <strong>${esc(r.reading_display)}</strong></div>
-          <div>Pressure: <strong>${esc(r.pressure_display)}</strong></div>
-          <div>kg: <strong>${r.kg != null ? fmtNum(r.kg, 1) : '—'}</strong></div>
-          <div>SM&sup3;: <strong>${r.sm3 != null ? fmtNum(r.sm3, 1) : '—'}</strong></div>
-          <div>Change: <strong>${r.change_kg != null ? (r.change_kg > 0 ? '+' : '') + fmtNum(r.change_kg, 1) + ' kg' : '—'}</strong></div>
-          <div>Days prev: <strong>${r.days_since != null ? r.days_since : '—'}</strong></div>
-          <div>Status: <strong>${esc(r.status)}</strong></div>
-          <div>
-            <button type="button" class="tk-btn" style="min-height:36px; padding:0 10px; font-size:12px;"
-              data-istest="${r.is_test ? '1' : '0'}" onclick="confirmToggleTest(${r.id}, this)">
+          <div class="tk-rcard-grid">
+            <div>Reading: <strong>${esc(r.reading_display)}</strong></div>
+            <div>Pressure: <strong>${esc(r.pressure_display)}</strong></div>
+            <div>kg: <strong>${r.kg != null ? fmtNum(r.kg, 1) : '—'}</strong></div>
+            <div>SM&sup3;: <strong>${r.sm3 != null ? fmtNum(r.sm3, 1) : '—'}</strong></div>
+            <div>Change: <strong>${esc(chgTxt)}</strong></div>
+            <div>Status: <strong>${esc(r.status)}</strong></div>
+          </div>
+          <div style="margin-top:8px;">
+            <button type="button" class="tk-btn" style="min-height:36px; padding:0 12px; font-size:12px;"
+              data-istest="${r.is_test ? '1' : '0'}" data-label="${esc(r.tank_name)}"
+              onclick="toggleTestFlag(${r.id}, this)">
               ${r.is_test ? 'Unmark test' : 'Mark as test'}
             </button>
           </div>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
 
-    tbody.innerHTML = rows.map(r => `
-      <tr class="${r.is_test ? 'is-test-row' : ''}">
-        <td data-val="${esc(r.reading_date)}">${esc(r.reading_date_fmt)}</td>
-        <td data-val="${esc(r.tank_name)}">
-          ${esc(r.tank_name)}${r.tank_is_active ? '' : ' <small>(Inactive)</small>'}
-          ${r.is_test ? ' <span class="test-pill">TEST</span>' : ''}
-        </td>
-        <td data-val="${esc(r.tank_gas)}"><span class="gas-pill gas-${esc(r.tank_gas)}">${esc(r.tank_gas)}</span></td>
-        <td data-val="${r.sort_reading_val}">${esc(r.reading_display)}</td>
-        <td data-val="${r.pressure_value != null ? r.pressure_value : -1}">${esc(r.pressure_display)}</td>
-        <td data-val="${r.kg != null ? r.kg : -1}">${r.kg != null ? fmtNum(r.kg, 1) : '—'}</td>
-        <td data-val="${r.sm3 != null ? r.sm3 : -1}">${r.sm3 != null ? fmtNum(r.sm3, 1) : '—'}</td>
-        <td data-val="${r.change_kg != null ? r.change_kg : 0}">${r.change_kg != null ? (r.change_kg > 0 ? '+' : '') + fmtNum(r.change_kg, 1) : '—'}</td>
-        <td data-val="${r.days_since != null ? r.days_since : -1}">${r.days_since != null ? r.days_since : '—'}</td>
-        <td data-val="${esc(r.status)}">${esc(r.status)}</td>
-        <td data-val="${r.is_test ? '1' : '0'}">
-          <button type="button" class="tk-btn" style="min-height:36px; padding:0 10px; font-size:12px;"
-            data-istest="${r.is_test ? '1' : '0'}" onclick="confirmToggleTest(${r.id}, this)">
-            ${r.is_test ? 'Unmark test' : 'Mark as test'}
-          </button>
-        </td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = rows.map(r => {
+      const chgTxt = r.change_kg != null
+        ? `${r.change_kg > 0 ? '+' : '−'}${fmtNum(Math.abs(r.change_kg), 1)} kg${r.days_since != null ? ' (' + r.days_since + 'd)' : ''}`
+        : (r.change_label || '—');
+      return `
+        <tr class="${r.is_test ? 'is-test-row' : ''}">
+          <td data-val="${esc(r.reading_date)}">${esc(r.reading_date_fmt)}</td>
+          <td data-val="${esc(r.tank_name)}">
+            <span class="gas-dot-row"><span class="gas-dot gas-dot-${esc(r.tank_gas)}"></span><strong style="color:inherit; font-weight:600;">${esc(r.tank_name)}</strong></span>${r.tank_is_active ? '' : ' <small>(Inactive)</small>'}${r.is_test ? '<span class="test-pill">Test</span>' : ''}
+          </td>
+          <td data-val="${r.sort_reading_val}">${esc(r.reading_display)}</td>
+          <td data-val="${r.pressure_value != null ? r.pressure_value : -1}">${esc(r.pressure_display)}</td>
+          <td data-val="${r.kg != null ? r.kg : -1}">${r.kg != null ? fmtNum(r.kg, 1) : '—'}</td>
+          <td data-val="${r.sm3 != null ? r.sm3 : -1}">${r.sm3 != null ? fmtNum(r.sm3, 1) : '—'}</td>
+          <td data-val="${r.change_kg != null ? r.change_kg : 0}">${esc(chgTxt)}</td>
+          <td data-val="${esc(r.status)}">${esc(r.status)}</td>
+          <td>
+            <button type="button" class="tk-btn" style="min-height:34px; padding:0 10px; font-size:12px;"
+              data-istest="${r.is_test ? '1' : '0'}" data-label="${esc(r.tank_name)}"
+              onclick="toggleTestFlag(${r.id}, this)">
+              ${r.is_test ? 'Unmark test' : 'Mark as test'}
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }
 
   function renderReportChart(raw) {
@@ -659,6 +638,19 @@
       }
     });
     datePairs.sort((a, b) => a.iso.localeCompare(b.iso));
+
+    const chartNote = document.getElementById('tk-chart-note');
+    if (chartNote) {
+      if (datePairs.length === 0) {
+        chartNote.style.display = 'block';
+        chartNote.textContent = 'No non-test readings to chart in this date range.';
+      } else if (datePairs.length === 1) {
+        chartNote.style.display = 'block';
+        chartNote.textContent = 'Lines appear once there are valid readings on 2 or more dates.';
+      } else {
+        chartNote.style.display = 'none';
+      }
+    }
 
     const byTank = {};
     const tankGas = {};
@@ -706,38 +698,54 @@
     });
   }
 
-  async function confirmToggleTest(id, btn) {
-    const isTest = btn.dataset.istest === '1';
-    if (btn.dataset.armed !== '1') {
-      btn.dataset.armed = '1';
-      btn.classList.add('tk-btn-warn');
-      btn.textContent = isTest ? 'Confirm unmark?' : 'Confirm test?';
-      setTimeout(() => {
-        if (btn && btn.dataset.armed === '1' && !btn.disabled) {
-          btn.dataset.armed = '0';
-          btn.classList.remove('tk-btn-warn');
-          btn.textContent = isTest ? 'Unmark test' : 'Mark as test';
-        }
-      }, 4000);
-      return;
-    }
+  function showReportToast(message, category, undoId) {
+    const box = document.getElementById('tk-rep-toast');
+    if (!box) return;
+    box.style.display = 'flex';
+    box.style.borderColor = category === 'danger' ? '#fca5a5' : '#86efac';
+    box.style.background = category === 'danger' ? '#fef2f2' : '#f0fdf4';
+    box.style.color = category === 'danger' ? '#991b1b' : '#166534';
+    box.innerHTML = `<span>${esc(message)}</span>` + (
+      undoId
+        ? `<button type="button" class="tk-btn" style="min-height:34px; padding:0 12px; font-size:12px;" onclick="toggleTestFlag(${undoId}, this)">Undo</button>`
+        : ''
+    );
+  }
 
+  async function toggleTestFlag(id, btn) {
+    if (!btn || btn.disabled) return;
+    const origText = btn.textContent;
+    const tankLabel = btn.dataset.label || 'Reading';
     btn.disabled = true;
     btn.textContent = 'Saving...';
     try {
       const res = await fetch(`/admin/tanks/reading/${id}/toggle-test`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({})
       });
       const data = await res.json();
-      if (data.success) {
-        await loadReports();
-        if (state.loadedOnce) window.reloadTankEntry();
-      } else {
+      if (!res.ok || !data.success) {
         btn.disabled = false;
+        btn.textContent = origText;
+        showReportToast((data && data.error) || 'Could not update test flag.', 'danger');
+        return;
       }
+      await loadReports();
+      if (state.loadedOnce) window.reloadTankEntry();
+      const statusTxt = data.is_test
+        ? `${tankLabel} (${data.reading_date_fmt || ''}) marked as test (excluded from chart, KPIs, and change).`
+        : `${tankLabel} (${data.reading_date_fmt || ''}) restored as a normal reading.`;
+      showReportToast(statusTxt, 'success', id);
     } catch (e) {
       btn.disabled = false;
+      btn.textContent = origText;
+      showReportToast('Network error while updating test flag.', 'danger');
     }
   }
 
@@ -771,7 +779,7 @@
 
   async function loadSetup() {
     try {
-      const res = await fetch('/api/admin/tanks/setup_data');
+      const res = await fetch(`/api/admin/tanks/setup_data?_=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok || !data.success) return;
       setupLoaded = true;

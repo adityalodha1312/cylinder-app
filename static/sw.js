@@ -1,5 +1,5 @@
-// CylinderScan Service Worker v2
-const CACHE_NAME = 'cylscan-v2';
+// CylinderScan Service Worker v3
+const CACHE_NAME = 'cylscan-v3';
 const OFFLINE_URL = '/scan';
 
 // Assets to cache on install
@@ -35,6 +35,11 @@ self.addEventListener('fetch', (event) => {
 
   // Let POST requests (scan submissions) pass through normally
   if (event.request.method !== 'GET') return;
+
+  // Never cache dynamic API, admin, or tank endpoints
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin/') || url.pathname.startsWith('/tanks')) {
+    return;
+  }
 
   // For navigation requests (the scan page itself): network first, then cache
   if (event.request.mode === 'navigate') {

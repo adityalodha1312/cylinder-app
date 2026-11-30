@@ -11848,6 +11848,7 @@ def _save_single_reading_internal(tank, reading_date: date, reading_raw, pressur
         row.kg_per_litre_used = calc['kg_per_litre_used']
         row.sm3_per_kg_used = calc['sm3_per_kg_used']
         row.status = calc['status']
+        row.is_test = False
         row.recorded_by = recorded_by or row.recorded_by
         if notes is not None and str(notes).strip() != '':
             row.notes = str(notes).strip()
@@ -12629,12 +12630,21 @@ def admin_tank_reading_toggle_test(reading_id):
     r = TankLevelReading.query.get(reading_id)
     if not r:
         return jsonify({'success': False, 'error': 'Reading not found.'}), 404
-    r.is_test = not bool(r.is_test)
+    data = request.get_json(silent=True) or {}
+    if 'is_test' in data and isinstance(data['is_test'], bool):
+        r.is_test = data['is_test']
+    else:
+        r.is_test = not bool(r.is_test)
     r.updated_at = datetime.utcnow()
     db.session.commit()
     clear_tank_level_cache('readings')
-    if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        return jsonify({'success': True, 'id': r.id, 'is_test': bool(r.is_test)})
+    if request.is_json or 'application/json' in (request.headers.get('Accept') or '') or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({
+            'success': True,
+            'id': r.id,
+            'is_test': bool(r.is_test),
+            'reading_date_fmt': format_date_display(r.reading_date),
+        })
     return redirect('/admin/tanks?tab=report')
 
 
