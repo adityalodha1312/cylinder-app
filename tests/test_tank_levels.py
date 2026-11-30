@@ -275,6 +275,11 @@ def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
     assert 'toggleTestFlag(' in html_def
     assert 'Confirm test?' not in html_def
     assert "cache: 'no-store'" in html_def
+    assert 'is-collapsed' in html_def
+    assert 'te-gauge-box' in html_def
+    assert 'Pressure (optional)' in html_def
+    assert 'Already saved (tap to overwrite)' not in html_def
+    assert 'All ${total} saved' in html_def
 
     r_rep = tank_client.get('/admin/tanks?tab=report')
     assert r_rep.status_code == 200

@@ -398,13 +398,16 @@
       if (!state.loadedOnce) {
         loadTanks(document.getElementById('te-date').value || IST_TODAY);
       }
+      window.dispatchEvent(new CustomEvent('tanks:tabchange', { detail: { tab } }));
     } else if (tab === 'report') {
       // Always refetch Reports fresh on tab open so 60-120s preview cache never leaves stale figures
       loadReports();
+      window.dispatchEvent(new CustomEvent('tanks:tabchange', { detail: { tab } }));
     } else if (tab === 'setup') {
       if (!setupLoaded) {
         loadSetup();
       }
+      window.dispatchEvent(new CustomEvent('tanks:tabchange', { detail: { tab } }));
     }
   }
   window.switchTankTab = switchTankTab;

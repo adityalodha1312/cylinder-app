@@ -2,7 +2,7 @@
   .te-wrap {
     max-width: 1120px;
     margin: 0 auto;
-    padding: {{ '0 0 20px' if embedded_in_admin else '12px 12px 104px' }};
+    padding: {{ '0 0 calc(92px + env(safe-area-inset-bottom, 0px))' if embedded_in_admin else '12px 12px calc(104px + env(safe-area-inset-bottom, 0px))' }};
   }
 
   /* Date + Status Strip */
@@ -147,6 +147,7 @@
     transition: box-shadow 0.2s, border-color 0.2s;
   }
   .te-card.is-saved { border-color: #86efac; }
+  .te-card.is-collapsed { padding: 10px 12px; }
   .te-row-flash {
     box-shadow: 0 0 0 3px rgba(15, 110, 86, 0.25);
     background: #f0fdf4 !important;
@@ -158,52 +159,116 @@
   .te-tank-name { font-size: 15.5px; font-weight: 700; color: var(--dark-text); }
   .te-last-line { font-size: 12px; color: var(--gray-text); margin-bottom: 10px; }
 
-  .te-inputs-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    gap: 8px;
-    margin-bottom: 8px;
+  /* Collapsed saved row (phone) */
+  .te-collapsed-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .te-fld-lbl { display: block; font-size: 11px; font-weight: 700; color: var(--gray-text); margin-bottom: 4px; text-transform: uppercase; }
+  .te-col-left {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .te-col-name-wrap {
+    display: flex; flex-direction: column; min-width: 0;
+  }
+  .te-col-time {
+    font-size: 11px; color: var(--gray-text); line-height: 1.2;
+  }
+  .te-col-right {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .te-col-val {
+    text-align: right; line-height: 1.2;
+  }
+  .te-col-kg {
+    display: block; font-size: 13.5px; font-weight: 700; color: var(--dark-text); white-space: nowrap;
+  }
+  .te-col-pct {
+    display: block; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  }
+  .te-col-check {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 999px;
+    background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .te-edit-btn {
+    min-height: 38px; min-width: 44px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid var(--gray-bd); background: #fff; color: var(--dark-text);
+    font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; flex-shrink: 0;
+  }
+  .te-edit-btn:hover { background: #f3f4f6; }
+
+  /* Tidier stacked fields */
+  .te-field-block { margin-bottom: 10px; }
+  .te-fld-lbl {
+    display: block; font-size: 11px; font-weight: 700; color: var(--gray-text);
+    margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.2px;
+  }
+  .te-fld-lbl.te-lbl-norm {
+    text-transform: none; font-size: 12px;
+  }
+
+  /* Unified gauge input box with inline unit inside the border */
+  .te-gauge-box {
+    display: flex; align-items: center; min-height: 46px;
+    border: 1.5px solid var(--gray-bd); border-radius: 9px; background: #fff;
+    padding-right: 12px; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .te-gauge-box:focus-within {
+    border-color: var(--green-700);
+    box-shadow: 0 0 0 3px rgba(15,110,86,0.12);
+  }
+  .te-gauge-box.is-locked { background: #f9fafb; }
+  .te-gauge-input {
+    flex: 1 1 auto; min-width: 0; min-height: 44px;
+    padding: 8px 8px 8px 12px; border: none; background: transparent;
+    font-size: 16px; font-weight: 600; font-family: inherit;
+    color: var(--dark-text); outline: none;
+  }
+  .te-gauge-input:read-only { color: var(--gray-text); cursor: default; }
+  .te-in-unit {
+    font-size: 13px; font-weight: 600; color: var(--gray-text);
+    white-space: nowrap; flex: 0 0 auto; pointer-events: none; user-select: none;
+    padding-left: 6px;
+  }
+  .te-in-unit.is-direct { color: #0f766e; font-weight: 700; }
+
+  .te-reading-echo {
+    margin-top: 4px; font-size: 12px; font-weight: 600; color: #0f766e;
+  }
+  .te-reading-echo.muted { color: var(--gray-text); font-weight: 400; }
+
+  /* Pressure on its own row */
+  .te-pressure-row { display: flex; align-items: stretch; gap: 8px; }
   .te-input {
     width: 100%;
-    min-height: 42px;
-    padding: 7px 10px;
-    border: 1px solid var(--gray-bd);
-    border-radius: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1.5px solid var(--gray-bd);
+    border-radius: 9px;
     font-size: 16px;
     font-weight: 600;
     font-family: inherit;
     color: var(--dark-text);
     background: #fff;
   }
-  .te-input:focus, .te-unit-sel:focus { outline: none; border-color: var(--green-700); box-shadow: 0 0 0 2px rgba(15,110,86,0.12); }
-
-  /* Inline permanent unit suffix matching reference layout */
-  .te-inw { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .te-inw .te-input { flex: 1 1 auto; min-width: 0; }
-  .te-suf {
-    font-size: 12px; font-weight: 600; color: var(--gray-text); white-space: nowrap; flex: 0 0 auto;
+  .te-input:focus, .te-unit-sel:focus {
+    outline: none; border-color: var(--green-700); box-shadow: 0 0 0 3px rgba(15,110,86,0.12);
   }
-  .te-suf.is-direct { color: #0f766e; font-weight: 700; }
-
-  .te-reading-echo {
-    margin-top: 3px; font-size: 11.5px; font-weight: 600; color: #0f766e; min-height: 16px;
+  .te-input.is-locked, .te-unit-sel.is-locked {
+    background: #f9fafb; color: var(--gray-text); cursor: default;
   }
-  .te-reading-echo.muted { color: var(--gray-text); font-weight: 400; }
 
   .te-unit-sel {
-    min-height: 42px;
-    padding: 0 6px;
-    border: 1px solid var(--gray-bd);
-    border-radius: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1.5px solid var(--gray-bd);
+    border-radius: 9px;
     background: #fff;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 600;
     font-family: inherit;
     color: var(--dark-text);
-    width: 96px;
-    min-width: 96px;
+    min-width: 112px;
+    width: auto;
     flex: 0 0 auto;
   }
 
@@ -219,43 +284,49 @@
   }
   .te-res-big { font-size: 17px; font-weight: 700; color: var(--dark-text); line-height: 1.2; }
   .te-res-sub { font-size: 12px; color: var(--gray-text); margin-top: 2px; }
-  .te-saved-tag {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 12px; font-weight: 700; color: #166534; margin-top: 4px;
+
+  .te-saved-line {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 8px; padding-top: 7px; border-top: 1px solid #e5e7eb;
+    font-size: 12.5px; font-weight: 600; color: #166534;
   }
+  .te-saved-line.is-editing { color: #92400e; }
+  .te-inline-link-btn {
+    background: none; border: none; padding: 4px 6px; margin: -4px -6px;
+    font: inherit; font-weight: 700; color: var(--green-700);
+    text-decoration: underline; cursor: pointer;
+  }
+
   .te-warn {
     margin-top: 4px; font-size: 12px; font-weight: 600; color: #b45309;
   }
   .te-warn.err { color: #b91c1c; }
 
-  .te-update-row {
-    margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    padding: 6px 8px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; font-size: 12px; color: #92400e;
-  }
   .te-update-btn {
-    min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #d97706;
+    min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d97706;
     background: #fff; color: #92400e; font-weight: 700; font-size: 12.5px; cursor: pointer;
   }
-  .te-update-btn.armed { background: #d97706; color: #fff; }
 
-  /* Sticky bottom bar (Phone) */
+  /* Docked bottom Save bar (Phone) */
   .te-sticky-bar {
     position: fixed;
     left: 0; right: 0; bottom: 0;
-    background: rgba(255,255,255,0.97);
+    background: rgba(255,255,255,0.98);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border-top: 1px solid var(--gray-bd);
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-    z-index: 50;
-    box-shadow: 0 -4px 14px rgba(0,0,0,0.08);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 140;
+    box-shadow: 0 -4px 14px rgba(0,0,0,0.06);
   }
   .te-sticky-bar.is-embedded {
-    position: sticky;
-    bottom: 80px;
-    margin-top: 10px;
-    border: 1px solid var(--gray-bd);
-    border-radius: 12px;
-    padding: 10px 12px;
-    z-index: 40;
+    bottom: var(--te-dock-bottom, calc(95px + env(safe-area-inset-bottom, 0px)));
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--gray-bd);
+  }
+  .te-sticky-bar.te-kb-hidden,
+  body.sidebar-open .te-sticky-bar {
+    display: none !important;
   }
   .te-save-btn {
     width: 100%;
@@ -283,7 +354,7 @@
   }
   .te-summary-item:last-child { border-bottom: none; }
 
-  /* PC clean 5-column layout (>= 768px) matching reference HTML */
+  /* PC clean 5-column layout (>= 768px) */
   @media (min-width: 768px) {
     .te-mobile-list { display: none; }
     .te-sticky-bar { display: none !important; }
@@ -357,8 +428,10 @@
     {% endif %}
   </section>
 
-  <!-- Phone card list (< 768px) -->
-  <section id="te-mobile-list" class="te-mobile-list"></section>
+  <!-- Phone card list (< 768px) inside a form so mobile keyboards show Next/Done navigation -->
+  <form id="te-mob-form" onsubmit="return false;" novalidate>
+    <section id="te-mobile-list" class="te-mobile-list"></section>
+  </form>
 
   <!-- PC 5-column table (>= 768px) -->
   <section id="te-pc-wrap" class="te-pc-wrap" style="display:none;">
@@ -367,7 +440,7 @@
         <tr>
           <th>Tank</th>
           <th>Gauge Reading</th>
-          <th>Pressure</th>
+          <th>Pressure (optional)</th>
           <th>Result</th>
           <th>Status and change</th>
         </tr>
@@ -375,7 +448,7 @@
       <tbody id="te-pc-tbody"></tbody>
     </table>
     <div class="te-pc-footer">
-      <button type="button" id="te-pc-save-btn" class="te-pc-save-btn" onclick="saveAllReadings()">Save all readings</button>
+      <button type="button" id="te-pc-save-btn" class="te-pc-save-btn" onclick="saveAllReadings()">Save 0 readings</button>
       <span id="te-pc-inline-msg" style="font-size:13px;"></span>
     </div>
   </section>
@@ -406,7 +479,7 @@
 
   const state = {
     tanks: [],
-    inputs: {},   // tankId -> { reading, pressure, pressure_unit, allowUpdate, calc, calcTimer, abortCtrl }
+    inputs: {},   // tankId -> { reading, pressure, pressure_unit, origReading, origPressure, origPressureUnit, isEditing, allowUpdate, calc, calcTimer, abortCtrl }
     isSaving: false,
     loadedOnce: false
   };
@@ -430,32 +503,81 @@
     return `${dNum} ${TE_MONTHS[mIdx] || parts[1]}`;
   }
 
+  function fmtSavedTime(hhmm) {
+    if (!hhmm || !/^\d{1,2}:\d{2}/.test(hhmm)) return '';
+    const [hStr, mStr] = hhmm.split(':');
+    let h = parseInt(hStr, 10);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${mStr} ${ampm}`;
+  }
+
+  function buildCalcFromReading(t, r) {
+    if (!r) return null;
+    return {
+      status: r.status,
+      kg: r.kg,
+      sm3: r.sm3,
+      full_kg: t.full_kg,
+      pct_full: r.pct_full,
+      warnings: [],
+      net_change: {
+        change_kg: r.change_kg,
+        days_since: r.days_since,
+        per_day_avg: r.per_day_avg,
+        change_label: r.change_label
+      }
+    };
+  }
+
   function ensureInput(t) {
     if (!state.inputs[t.id]) {
       const r = t.reading;
+      const origR = r && r.gauge_reading != null ? String(r.gauge_reading) : '';
+      const origP = r && r.pressure_value != null ? String(r.pressure_value) : '';
+      const origPU = (r && r.pressure_unit) || t.default_pressure_unit || 'kg/cm2';
       state.inputs[t.id] = {
-        reading: r && r.gauge_reading != null ? String(r.gauge_reading) : '',
-        pressure: r && r.pressure_value != null ? String(r.pressure_value) : '',
-        pressure_unit: (r && r.pressure_unit) || t.default_pressure_unit || 'kg/cm2',
+        reading: origR,
+        pressure: origP,
+        pressure_unit: origPU,
+        origReading: origR,
+        origPressure: origP,
+        origPressureUnit: origPU,
+        isEditing: false,
         allowUpdate: false,
-        calc: r ? {
-          status: r.status,
-          kg: r.kg,
-          sm3: r.sm3,
-          full_kg: t.full_kg,
-          pct_full: r.pct_full,
-          warnings: [],
-          net_change: {
-            change_kg: r.change_kg,
-            days_since: r.days_since,
-            per_day_avg: r.per_day_avg,
-            change_label: r.change_label
-          }
-        } : null,
+        calc: buildCalcFromReading(t, r),
         abortCtrl: null
       };
     }
     return state.inputs[t.id];
+  }
+
+  function sameNumOrStr(a, b) {
+    const sa = String(a == null ? '' : a).trim();
+    const sb = String(b == null ? '' : b).trim();
+    if (sa === sb) return true;
+    if (sa === '' || sb === '') return false;
+    const na = Number(sa), nb = Number(sb);
+    return !isNaN(na) && !isNaN(nb) && na === nb;
+  }
+
+  function hasUnsavedChange(t, st) {
+    if (!st || st.reading.trim() === '') return false;
+    if (!t.reported_today) return true;
+    if (!st.isEditing) return false;
+    if (!sameNumOrStr(st.reading, st.origReading)) return true;
+    if (!sameNumOrStr(st.pressure, st.origPressure)) return true;
+    if (st.pressure.trim() !== '' && st.pressure_unit !== st.origPressureUnit) return true;
+    return false;
+  }
+
+  function getEditableTankIds() {
+    return state.tanks
+      .filter(t => {
+        const st = state.inputs[t.id];
+        return !t.reported_today || (st && st.isEditing);
+      })
+      .map(t => t.id);
   }
 
   function setYesterday() {
@@ -478,7 +600,7 @@
     if (todayBtn) todayBtn.style.display = dateStr !== IST_TODAY ? '' : 'none';
   }
 
-  async function loadTanks(dateStr) {
+  async function loadTanks(dateStr, opts = {}) {
     const pill = document.getElementById('te-progress-pill');
     pill.textContent = 'Loading...';
     syncDateButtons(dateStr);
@@ -492,15 +614,22 @@
       state.tanks = data.tanks || [];
       state.inputs = {};
       state.tanks.forEach(ensureInput);
+      if (opts.preserved) {
+        Object.keys(opts.preserved).forEach(k => {
+          if (state.inputs[k] && opts.preserved[k].reading) {
+            state.inputs[k] = opts.preserved[k];
+          }
+        });
+      }
       state.loadedOnce = true;
-      renderAll(dateStr);
+      renderAll(dateStr, opts);
     } catch (e) {
       pill.textContent = 'Offline error';
     }
   }
   window.reloadTankEntry = () => loadTanks(document.getElementById('te-date').value || IST_TODAY);
 
-  function renderAll(dateStr) {
+  function renderAll(dateStr, opts = {}) {
     const curDate = dateStr || document.getElementById('te-date').value || IST_TODAY;
     const total = state.tanks.length;
     const done = state.tanks.filter(t => t.reported_today).length;
@@ -545,9 +674,34 @@
     renderMobileCards();
     renderPcTable();
     updateSaveButtonLabels();
+    syncDockedSaveBar();
+
+    if (!opts.skipAutoFocus) {
+      requestAnimationFrame(() => focusFirstUnsaved());
+    }
+  }
+
+  function focusFirstUnsaved() {
+    const rootPanel = document.getElementById('tk-panel-entry');
+    if (rootPanel && rootPanel.style.display === 'none') return;
+    const active = document.activeElement;
+    if (active && active.id === 'te-date') return;
+    const firstUnsaved = state.tanks.find(t => !t.reported_today);
+    if (!firstUnsaved) return;
+    const isPc = window.innerWidth >= 768;
+    const inp = document.querySelector(isPc ? `[data-pc-reading="${firstUnsaved.id}"]` : `[data-mob-reading="${firstUnsaved.id}"]`);
+    if (!inp || inp.readOnly) return;
+    inp.focus({ preventScroll: true });
+    if (!isPc) scrollActiveCardIntoView(inp);
   }
 
   function focusTankRow(tankId) {
+    const t = state.tanks.find(x => x.id === tankId);
+    const st = state.inputs[tankId];
+    if (t && st && t.reported_today && !st.isEditing && window.innerWidth < 768) {
+      startEditTank(tankId, 'mob');
+      return;
+    }
     const isPc = window.innerWidth >= 768;
     const inp = document.querySelector(isPc ? `[data-pc-reading="${tankId}"]` : `[data-mob-reading="${tankId}"]`);
     if (!inp) return;
@@ -571,17 +725,17 @@
     const isDirect = t.gauge_type === 'direct_litres';
     if (!s) {
       return isDirect
-        ? `<span class="te-reading-echo muted">${esc(t.hint || ('Read the ' + t.gas + ' scale'))}</span>`
-        : `<span class="te-reading-echo muted"></span>`;
+        ? `<div class="te-reading-echo muted">${esc(t.hint || ('Read the ' + t.gas + ' scale'))}</div>`
+        : '';
     }
     const n = Number(s);
     if (isNaN(n) || n <= 0) {
-      return `<span class="te-reading-echo muted">Enter a positive number</span>`;
+      return `<div class="te-reading-echo muted">Enter a positive number</div>`;
     }
     if (isDirect) {
-      return `<span class="te-reading-echo">= ${fmtNum(n * 1000, 0)} L</span>`;
+      return `<div class="te-reading-echo">= ${fmtNum(n * 1000, 0)} L</div>`;
     }
-    return `<span class="te-reading-echo muted">${esc(s)} mmWC</span>`;
+    return '';
   }
 
   function getTypoGuardWarnings(t, c) {
@@ -598,6 +752,25 @@
       }
     }
     return out;
+  }
+
+  function renderSavedStatusLine(t, st, mode) {
+    if (!t.reported_today) return '';
+    const savedTime = t.reading ? fmtSavedTime(t.reading.reading_time) : '';
+    const timePart = savedTime ? ` ${esc(savedTime)}` : '';
+    if (st.isEditing) {
+      return `
+        <div class="te-saved-line is-editing">
+          <span>Saved${timePart} &middot; Editing</span>
+          <button type="button" class="te-inline-link-btn" onclick="cancelEditTank(${t.id}, '${mode}')">Cancel</button>
+        </div>
+      `;
+    }
+    return `
+      <div class="te-saved-line">
+        <span>&#10003; Saved${timePart} &middot; <button type="button" class="te-inline-link-btn" onclick="startEditTank(${t.id}, '${mode}')">Edit</button></span>
+      </div>
+    `;
   }
 
   function renderMobileLiveHtml(t, st) {
@@ -635,17 +808,54 @@
       ${pctNum != null ? `<div class="te-bar-bg" style="max-width:none;"><div class="te-bar-fill" style="width:${barW}%; background:${pctNum > 100 ? '#b91c1c' : gColor};"></div></div>` : ''}
       ${chgHtml ? `<div class="te-res-sub">${chgHtml}</div>` : ''}
       ${warnMsgs.map(w => `<div class="te-warn ${c.status === 'below chart range' ? 'err' : ''}">${esc(w)}</div>`).join('')}
-      ${t.reported_today ? `<div class="te-saved-tag">&#10003; Saved</div>` : ''}
+      ${renderSavedStatusLine(t, st, 'mob')}
     `;
   }
 
   function renderMobileCards() {
     const box = document.getElementById('te-mobile-list');
-    box.innerHTML = state.tanks.map((t, idx) => {
+    const editableIds = getEditableTankIds();
+    box.innerHTML = state.tanks.map(t => {
       const st = ensureInput(t);
       const isDirect = t.gauge_type === 'direct_litres';
       const unitSuf = isDirect ? '× 1,000 L' : 'mmWC';
       const unitOpts = PRESSURE_UNITS.map(u => `<option value="${u}" ${st.pressure_unit === u ? 'selected' : ''}>${u}</option>`).join('');
+      const isCollapsed = Boolean(t.reported_today && !st.isEditing);
+
+      if (isCollapsed) {
+        const r = t.reading || {};
+        const gColor = TE_GAS_COLORS[t.gas] || '#0F6E56';
+        const pctNum = r.pct_full != null ? Math.round(r.pct_full) : null;
+        const pctColor = pctNum != null && pctNum > 100 ? '#b91c1c' : gColor;
+        const kgTxt = r.kg != null ? `${fmtNum(r.kg, 1)} kg` : esc(r.status || 'Saved');
+        const savedTime = fmtSavedTime(r.reading_time);
+        return `
+          <div class="te-card is-saved is-collapsed" data-tank-card="${t.id}">
+            <div class="te-collapsed-row">
+              <div class="te-col-left">
+                <span class="gas-dot gas-dot-${esc(t.gas)}"></span>
+                <div class="te-col-name-wrap">
+                  <span class="te-tank-name">${esc(t.name)}</span>
+                  ${savedTime ? `<span class="te-col-time">Saved ${esc(savedTime)}</span>` : ''}
+                </div>
+              </div>
+              <div class="te-col-right">
+                <div class="te-col-val">
+                  <span class="te-col-kg">${kgTxt}</span>
+                  ${pctNum != null ? `<span class="te-col-pct" style="color:${pctColor};">${pctNum}% full</span>` : ''}
+                </div>
+                <span class="te-col-check" title="Saved" aria-label="Saved">&#10003;</span>
+                <button type="button" class="te-edit-btn" onclick="startEditTank(${t.id}, 'mob')">Edit</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const isLocked = Boolean(t.reported_today && !st.isEditing);
+      const editPos = editableIds.indexOf(t.id);
+      const enterHint = (editPos >= 0 && editPos < editableIds.length - 1) ? 'next' : 'done';
+
       return `
         <div class="te-card ${t.reported_today ? 'is-saved' : ''}" data-tank-card="${t.id}">
           <div class="te-card-head">
@@ -653,41 +863,41 @@
             <span class="gas-dot-row"><span class="gas-dot gas-dot-${esc(t.gas)}"></span>${esc(t.gas)}</span>
           </div>
           <div class="te-last-line">${formatLastLine(t)}</div>
-          <div class="te-inputs-row">
-            <div>
-              <label class="te-fld-lbl">Gauge Reading</label>
-              <div class="te-inw">
-                <input type="text" inputmode="decimal" enterkeyhint="next"
-                  class="te-input" data-mob-reading="${t.id}" data-nav-idx="${idx * 2}"
-                  placeholder="0" value="${esc(st.reading)}"
-                  oninput="onFieldChange(${t.id}, 'reading', this.value, 'mob')"
-                  onkeydown="handleNavKey(event, ${idx * 2}, 'mob')">
-                <span class="te-suf ${isDirect ? 'is-direct' : ''}">${unitSuf}</span>
-              </div>
-              <div id="mob-echo-${t.id}">${renderReadingEcho(t, st.reading)}</div>
+          <div class="te-field-block">
+            <label class="te-fld-lbl">Gauge Reading</label>
+            <div class="te-gauge-box ${isLocked ? 'is-locked' : ''}" onclick="const inp=this.querySelector('input'); if(inp && !inp.readOnly) inp.focus();">
+              <input type="text" inputmode="decimal" autocomplete="off" autocapitalize="off"
+                enterkeyhint="${enterHint}"
+                class="te-gauge-input" data-mob-reading="${t.id}"
+                placeholder="0" value="${esc(st.reading)}"
+                ${isLocked ? 'readonly' : ''}
+                onfocus="onMobFieldFocus(this)"
+                oninput="onFieldChange(${t.id}, 'reading', this.value, 'mob')"
+                onkeydown="handleNavKey(event, ${t.id}, 'mob', 'reading')">
+              <span class="te-in-unit ${isDirect ? 'is-direct' : ''}">${unitSuf}</span>
             </div>
-            <div>
-              <label class="te-fld-lbl">Pressure</label>
-              <div class="te-inw">
-                <input type="text" inputmode="decimal" enterkeyhint="next"
-                  class="te-input" data-mob-pressure="${t.id}" data-nav-idx="${idx * 2 + 1}"
-                  placeholder="Optional" value="${esc(st.pressure)}"
-                  oninput="onFieldChange(${t.id}, 'pressure', this.value, 'mob')"
-                  onkeydown="handleNavKey(event, ${idx * 2 + 1}, 'mob')">
-                <select class="te-unit-sel" data-mob-unit="${t.id}" onchange="onFieldChange(${t.id}, 'pressure_unit', this.value, 'mob')">
-                  ${unitOpts}
-                </select>
-              </div>
+            <div id="mob-echo-${t.id}">${renderReadingEcho(t, st.reading)}</div>
+          </div>
+          <div class="te-field-block">
+            <label class="te-fld-lbl te-lbl-norm">Pressure (optional)</label>
+            <div class="te-pressure-row">
+              <input type="text" inputmode="decimal" autocomplete="off" autocapitalize="off"
+                enterkeyhint="${enterHint}"
+                class="te-input ${isLocked ? 'is-locked' : ''}" data-mob-pressure="${t.id}"
+                placeholder="Optional" value="${esc(st.pressure)}"
+                ${isLocked ? 'readonly' : ''}
+                onfocus="onMobFieldFocus(this)"
+                oninput="onFieldChange(${t.id}, 'pressure', this.value, 'mob')"
+                onkeydown="handleNavKey(event, ${t.id}, 'mob', 'pressure')">
+              <select class="te-unit-sel ${isLocked ? 'is-locked' : ''}" data-mob-unit="${t.id}"
+                ${isLocked ? 'disabled' : ''}
+                onfocus="onMobFieldFocus(this)"
+                onchange="onFieldChange(${t.id}, 'pressure_unit', this.value, 'mob')">
+                ${unitOpts}
+              </select>
             </div>
           </div>
           <div class="te-live-box" id="mob-live-${t.id}">${renderMobileLiveHtml(t, st)}</div>
-          ${t.reported_today ? `
-            <div class="te-update-row">
-              <span>Already saved (${st.allowUpdate ? 'will update' : 'tap to overwrite'})</span>
-              <button type="button" class="te-update-btn ${st.allowUpdate ? 'armed' : ''}" onclick="toggleAllowUpdate(${t.id})">
-                ${st.allowUpdate ? 'Updating' : 'Update it'}
-              </button>
-            </div>` : ''}
         </div>
       `;
     }).join('');
@@ -695,11 +905,12 @@
 
   function renderPcTable() {
     const tbody = document.getElementById('te-pc-tbody');
-    tbody.innerHTML = state.tanks.map((t, idx) => {
+    tbody.innerHTML = state.tanks.map(t => {
       const st = ensureInput(t);
       const isDirect = t.gauge_type === 'direct_litres';
       const unitSuf = isDirect ? '× 1,000 L' : 'mmWC';
       const unitOpts = PRESSURE_UNITS.map(u => `<option value="${u}" ${st.pressure_unit === u ? 'selected' : ''}>${u}</option>`).join('');
+      const isLocked = Boolean(t.reported_today && !st.isEditing);
       return `
         <tr>
           <td>
@@ -708,24 +919,28 @@
             <div style="font-size:12px; color:var(--gray-text); margin-top:2px;">${formatLastLine(t)}</div>
           </td>
           <td>
-            <div class="te-inw" style="max-width:210px;">
-              <input type="text" inputmode="decimal" class="te-input"
-                data-pc-reading="${t.id}" data-pc-nav="${idx * 2}"
+            <div class="te-gauge-box ${isLocked ? 'is-locked' : ''}" style="max-width:220px;" onclick="const inp=this.querySelector('input'); if(inp && !inp.readOnly) inp.focus();">
+              <input type="text" inputmode="decimal" autocomplete="off" class="te-gauge-input"
+                data-pc-reading="${t.id}"
                 placeholder="0" value="${esc(st.reading)}"
+                ${isLocked ? 'readonly' : ''}
                 oninput="onFieldChange(${t.id}, 'reading', this.value, 'pc')"
-                onkeydown="handleNavKey(event, ${idx * 2}, 'pc')">
-              <span class="te-suf ${isDirect ? 'is-direct' : ''}">${unitSuf}</span>
+                onkeydown="handleNavKey(event, ${t.id}, 'pc', 'reading')">
+              <span class="te-in-unit ${isDirect ? 'is-direct' : ''}">${unitSuf}</span>
             </div>
             <div id="pc-echo-${t.id}">${renderReadingEcho(t, st.reading)}</div>
           </td>
           <td>
-            <div class="te-inw" style="max-width:230px;">
-              <input type="text" inputmode="decimal" class="te-input"
-                data-pc-pressure="${t.id}" data-pc-nav="${idx * 2 + 1}"
+            <div class="te-pressure-row" style="max-width:240px;">
+              <input type="text" inputmode="decimal" autocomplete="off" class="te-input ${isLocked ? 'is-locked' : ''}"
+                data-pc-pressure="${t.id}"
                 placeholder="Optional" value="${esc(st.pressure)}"
+                ${isLocked ? 'readonly' : ''}
                 oninput="onFieldChange(${t.id}, 'pressure', this.value, 'pc')"
-                onkeydown="handleNavKey(event, ${idx * 2 + 1}, 'pc')">
-              <select class="te-unit-sel" data-pc-unit="${t.id}" onchange="onFieldChange(${t.id}, 'pressure_unit', this.value, 'pc')">
+                onkeydown="handleNavKey(event, ${t.id}, 'pc', 'pressure')">
+              <select class="te-unit-sel ${isLocked ? 'is-locked' : ''}" data-pc-unit="${t.id}"
+                ${isLocked ? 'disabled' : ''}
+                onchange="onFieldChange(${t.id}, 'pressure_unit', this.value, 'pc')">
                 ${unitOpts}
               </select>
             </div>
@@ -776,19 +991,60 @@
         });
       }
     }
-    if (t.reported_today) {
-      html += `<div class="te-saved-tag">&#10003; Saved</div>`;
-      html += `<div style="margin-top:4px;"><button type="button" class="te-update-btn ${st.allowUpdate ? 'armed' : ''}" style="min-height:34px; font-size:12px;" onclick="toggleAllowUpdate(${t.id})">${st.allowUpdate ? 'Updating' : 'Update it'}</button></div>`;
-    }
+    html += renderSavedStatusLine(t, st, 'pc');
     return html || '<span style="color:var(--gray-text);">—</span>';
+  }
+
+  function startEditTank(tankId, mode) {
+    const st = state.inputs[tankId];
+    if (!st) return;
+    st.isEditing = true;
+    st.allowUpdate = true;
+    renderMobileCards();
+    renderPcTable();
+    updateSaveButtonLabels();
+    syncDockedSaveBar();
+
+    const usePc = mode === 'pc' || window.innerWidth >= 768;
+    const inp = document.querySelector(usePc ? `[data-pc-reading="${tankId}"]` : `[data-mob-reading="${tankId}"]`);
+    if (inp) {
+      inp.focus({ preventScroll: true });
+      try {
+        const len = inp.value.length;
+        inp.setSelectionRange(len, len);
+      } catch (e) {}
+      if (!usePc) scrollActiveCardIntoView(inp);
+    }
+  }
+
+  function cancelEditTank(tankId, mode) {
+    const t = state.tanks.find(x => x.id === tankId);
+    const st = state.inputs[tankId];
+    if (!t || !st) return;
+    if (st.abortCtrl) {
+      st.abortCtrl.abort();
+      st.abortCtrl = null;
+    }
+    st.reading = st.origReading;
+    st.pressure = st.origPressure;
+    st.pressure_unit = st.origPressureUnit;
+    st.isEditing = false;
+    st.allowUpdate = false;
+    st.calc = buildCalcFromReading(t, t.reading);
+    renderMobileCards();
+    renderPcTable();
+    updateSaveButtonLabels();
+    syncDockedSaveBar();
   }
 
   function toggleAllowUpdate(tankId) {
     const st = state.inputs[tankId];
     if (!st) return;
-    st.allowUpdate = !st.allowUpdate;
-    renderMobileCards();
-    renderPcTable();
+    if (st.isEditing) {
+      cancelEditTank(tankId, window.innerWidth >= 768 ? 'pc' : 'mob');
+    } else {
+      startEditTank(tankId, window.innerWidth >= 768 ? 'pc' : 'mob');
+    }
   }
 
   function onFieldChange(tankId, field, value, source) {
@@ -861,27 +1117,102 @@
     if (pcSt) pcSt.innerHTML = renderPcStatusCell(t, st);
   }
 
-  function handleNavKey(ev, navIdx, mode) {
-    if (ev.key !== 'Enter') return;
+  function handleNavKey(ev, tankId, mode, field) {
+    if (ev.key !== 'Enter' && ev.keyCode !== 13) return;
     ev.preventDefault();
-    const attr = mode === 'mob' ? 'data-nav-idx' : 'data-pc-nav';
-    const next = document.querySelector(`[${attr}="${navIdx + 1}"]`);
-    if (next) next.focus();
+    const editableIds = getEditableTankIds();
+    const pos = editableIds.indexOf(tankId);
+    if (pos >= 0 && pos < editableIds.length - 1) {
+      const nextId = editableIds[pos + 1];
+      const next = document.querySelector(`[data-${mode}-reading="${nextId}"]`);
+      if (next) {
+        next.focus({ preventScroll: true });
+        if (mode === 'mob') scrollActiveCardIntoView(next);
+      }
+      return;
+    }
+    ev.target.blur();
+  }
+
+  let teScrollTimer = null;
+  function scrollActiveCardIntoView(el) {
+    if (!el || window.innerWidth >= 768) return;
+    const card = el.closest('.te-card');
+    if (!card) return;
+    const doAlign = () => {
+      const vv = window.visualViewport;
+      const vvHeight = vv ? vv.height : window.innerHeight;
+      const vvTop = vv ? vv.offsetTop : 0;
+      const topNavH = 62;
+      const kbOpen = vv && (window.innerHeight - vv.height > 120);
+      const bottomClear = kbOpen ? 16 : 156;
+      const rect = card.getBoundingClientRect();
+      const availBottom = vvTop + vvHeight - bottomClear;
+      if (rect.top < vvTop + topNavH) {
+        window.scrollBy({ top: rect.top - (vvTop + topNavH + 8), behavior: 'smooth' });
+      } else if (rect.bottom > availBottom) {
+        if (rect.height <= (availBottom - (vvTop + topNavH))) {
+          window.scrollBy({ top: rect.bottom - availBottom, behavior: 'smooth' });
+        } else {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    };
+    requestAnimationFrame(doAlign);
+    if (teScrollTimer) clearTimeout(teScrollTimer);
+    teScrollTimer = setTimeout(doAlign, 280);
+  }
+
+  function onMobFieldFocus(el) {
+    scrollActiveCardIntoView(el);
+  }
+
+  function syncDockedSaveBar() {
+    const bar = document.getElementById('te-sticky-bar');
+    if (!bar) return;
+    const isMob = window.innerWidth < 768;
+    const kbOpen = isMob && window.visualViewport && (window.innerHeight - window.visualViewport.height > 120);
+    bar.classList.toggle('te-kb-hidden', Boolean(kbOpen));
+
+    if (!bar.classList.contains('is-embedded') || !isMob) return;
+    const bnav = document.querySelector('.bottom-nav');
+    if (bnav && window.getComputedStyle(bnav).display !== 'none') {
+      const rect = bnav.getBoundingClientRect();
+      if (rect.height > 0 && window.innerHeight > rect.top) {
+        const navFromBottom = Math.ceil(window.innerHeight - rect.top + 6);
+        bar.style.setProperty('--te-dock-bottom', `${navFromBottom}px`);
+        return;
+      }
+    }
+    bar.style.removeProperty('--te-dock-bottom');
   }
 
   function countReadyToSave() {
-    return state.tanks.filter(t => {
-      const st = state.inputs[t.id];
-      return st && st.reading.trim() !== '';
-    }).length;
+    return state.tanks.filter(t => hasUnsavedChange(t, state.inputs[t.id])).length;
   }
 
   function updateSaveButtonLabels() {
+    const total = state.tanks.length;
+    const savedCount = state.tanks.filter(t => t.reported_today).length;
+    const anyEditing = state.tanks.some(t => state.inputs[t.id] && state.inputs[t.id].isEditing);
     const n = countReadyToSave();
+    const allSaved = total > 0 && savedCount === total && n === 0 && !anyEditing;
+
+    let label = `Save ${n} reading${n === 1 ? '' : 's'}`;
+    if (state.isSaving) label = 'Saving...';
+    else if (allSaved) label = `All ${total} saved`;
+
+    const isDisabled = state.isSaving || n === 0;
     const mobBtn = document.getElementById('te-mob-save-btn');
     const pcBtn = document.getElementById('te-pc-save-btn');
-    if (mobBtn) mobBtn.textContent = state.isSaving ? 'Saving...' : `Save ${n} reading${n === 1 ? '' : 's'}`;
-    if (pcBtn) pcBtn.textContent = state.isSaving ? 'Saving...' : 'Save all readings';
+    if (mobBtn) {
+      mobBtn.textContent = label;
+      mobBtn.disabled = isDisabled;
+    }
+    if (pcBtn) {
+      pcBtn.textContent = label;
+      pcBtn.disabled = isDisabled;
+    }
   }
 
   async function saveAllReadings() {
@@ -890,13 +1221,13 @@
     const payloadRows = [];
     state.tanks.forEach(t => {
       const st = state.inputs[t.id];
-      if (!st || !st.reading.trim()) return;
+      if (!hasUnsavedChange(t, st)) return;
       payloadRows.push({
         tank_id: t.id,
         reading: st.reading,
         pressure: st.pressure,
         pressure_unit: st.pressure_unit,
-        allow_update: Boolean(st.allowUpdate || !t.reported_today)
+        allow_update: Boolean(st.allowUpdate || st.isEditing || !t.reported_today)
       });
     });
 
@@ -905,14 +1236,12 @@
     if (payloadRows.length === 0) {
       sumBox.style.display = 'block';
       sumBox.className = 'te-summary-box has-err';
-      sumBox.innerHTML = '<strong style="color:#b91c1c;">Enter at least one reading first.</strong>';
-      if (inlineMsg) { inlineMsg.style.color = '#b91c1c'; inlineMsg.textContent = 'Enter at least one reading first.'; }
+      sumBox.innerHTML = '<strong style="color:#b91c1c;">Enter or change a reading first.</strong>';
+      if (inlineMsg) { inlineMsg.style.color = '#b91c1c'; inlineMsg.textContent = 'Enter or change a reading first.'; }
       return;
     }
 
     state.isSaving = true;
-    document.getElementById('te-mob-save-btn').disabled = true;
-    document.getElementById('te-pc-save-btn').disabled = true;
     updateSaveButtonLabels();
 
     try {
@@ -942,7 +1271,7 @@
             return `<div class="te-summary-item"><strong>${esc(r.tank_name)}</strong><span>${kg} &middot; ${sm3}${chg ? ' &middot; ' + esc(chg) : ''}</span></div>`;
           }
           if (r.requires_update_confirmation) {
-            return `<div class="te-summary-item" style="color:#92400e;"><strong>${esc(r.tank_name)}</strong><span>Already saved for ${fmtDayMonth(dateStr)} — <button type="button" class="te-update-btn" style="min-height:34px;" onclick="armAndRetry(${r.tank_id})">Update it</button></span></div>`;
+            return `<div class="te-summary-item" style="color:#92400e;"><strong>${esc(r.tank_name)}</strong><span>Already saved for ${fmtDayMonth(dateStr)} — <button type="button" class="te-update-btn" onclick="armAndRetry(${r.tank_id})">Update it</button></span></div>`;
           }
           return `<div class="te-summary-item" style="color:#991b1b;"><strong>${esc(r.tank_name || ('Tank #' + r.tank_id))}</strong><span>${esc(r.error || 'Error')}</span></div>`;
         }).join('')}
@@ -957,13 +1286,7 @@
         Object.keys(state.inputs).forEach(k => {
           if (!savedIds.has(Number(k))) preserved[k] = state.inputs[k];
         });
-        await loadTanks(dateStr);
-        Object.keys(preserved).forEach(k => {
-          if (state.inputs[k] && preserved[k].reading) state.inputs[k] = preserved[k];
-        });
-        renderMobileCards();
-        renderPcTable();
-        updateSaveButtonLabels();
+        await loadTanks(dateStr, { preserved, skipAutoFocus: hasErr });
         window.dispatchEvent(new CustomEvent('tanks:saved'));
       }
     } catch (e) {
@@ -972,14 +1295,14 @@
       sumBox.innerHTML = `<strong style="color:#991b1b;">Network error: ${esc(e.message)}</strong>`;
     } finally {
       state.isSaving = false;
-      document.getElementById('te-mob-save-btn').disabled = false;
-      document.getElementById('te-pc-save-btn').disabled = false;
       updateSaveButtonLabels();
+      syncDockedSaveBar();
     }
   }
 
   function armAndRetry(tankId) {
     if (state.inputs[tankId]) {
+      state.inputs[tankId].isEditing = true;
       state.inputs[tankId].allowUpdate = true;
     }
     saveAllReadings();
@@ -988,7 +1311,24 @@
   document.getElementById('te-date').addEventListener('change', function() {
     loadTanks(this.value || IST_TODAY);
   });
+  window.addEventListener('resize', syncDockedSaveBar);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      syncDockedSaveBar();
+      const active = document.activeElement;
+      if (active && active.closest && active.closest('#te-mobile-list')) {
+        scrollActiveCardIntoView(active);
+      }
+    });
+  }
+  window.addEventListener('tanks:tabchange', function(ev) {
+    if (ev && ev.detail && ev.detail.tab === 'entry') {
+      syncDockedSaveBar();
+      requestAnimationFrame(() => focusFirstUnsaved());
+    }
+  });
   document.addEventListener('DOMContentLoaded', function() {
+    syncDockedSaveBar();
     const rootPanel = document.getElementById('tk-panel-entry');
     if (!rootPanel || rootPanel.style.display !== 'none') {
       loadTanks(document.getElementById('te-date').value || IST_TODAY);
