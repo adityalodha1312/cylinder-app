@@ -872,16 +872,6 @@
       </svg>
       Cylinders
     </a>
-    <!-- Review Later Queue -->
-    <a href="/admin/pending_cylinders" class="nav-secondary {{ 'active' if '/admin/pending_cylinders' in request.path else '' }}">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-        <polyline points="14 2 14 8 20 8"></polyline>
-        <line x1="16" y1="13" x2="8" y2="13"></line>
-        <line x1="16" y1="17" x2="8" y2="17"></line>
-      </svg>
-      Review Queue
-    </a>
     <!-- Outstanding -->
     <a href="/admin/outstanding" class="nav-secondary {{ 'active' if request.path == '/admin/outstanding' else '' }}">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -932,13 +922,9 @@
         <a href="/admin/rotation" class="nav-secondary {{ 'active' if request.path == '/admin/rotation' else '' }}">Rotation</a>
         <a href="/admin/drivers" class="nav-secondary {{ 'active' if request.path == '/admin/drivers' else '' }}">Drivers</a>
         <a href="/admin/movement" class="nav-secondary {{ 'active' if request.path == '/admin/movement' else '' }}">Movement</a>
-        <a href="/admin/spares" class="nav-secondary {{ 'active' if '/admin/spares' in request.path else '' }}">Spare Parts</a>
         <a href="/admin/products" class="nav-secondary {{ 'active' if request.path == '/admin/products' else '' }}">Products</a>
-        <a href="/admin/cold_calls" class="nav-secondary {{ 'active' if request.path == '/admin/cold_calls' else '' }}">Cold Calls</a>
         <a href="/admin/orders/new" class="nav-secondary {{ 'active' if request.path == '/admin/orders/new' else '' }}">Create Order</a>
         <a href="/admin/users" class="nav-secondary {{ 'active' if '/admin/users' in request.path else '' }}">Manage Users</a>
-        <a href="/admin/scanner" class="nav-secondary {{ 'active' if request.path == '/admin/scanner' else '' }}">Scanner (Internal)</a>
-        <a href="/admin/scanner/logs" class="nav-secondary {{ 'active' if request.path == '/admin/scanner/logs' else '' }}">Scan Logs (Internal)</a>
         <a href="/admin/accounts_batches" class="nav-secondary {{ 'active' if '/admin/accounts_batches' in request.path else '' }}">Accounts Batches</a>
         <a href="/admin/vehicles" class="nav-secondary {{ 'active' if '/admin/vehicles' in request.path else '' }}">Vehicle Fuel</a>
       </div>
