@@ -19,6 +19,7 @@
     min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center;
     font-size: 14px; font-weight: 700; text-decoration: none; color: var(--gray-text);
     border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap;
+    cursor: pointer; background: none; border-top: none; border-left: none; border-right: none;
   }
   @media (min-width: 768px) {
     .tk-tabs { gap: 8px; }
@@ -26,21 +27,7 @@
   }
   .tk-tab.active { color: var(--green-700); border-bottom-color: var(--green-700); }
 
-  /* 3 compact KPI cards in ONE row even at 360px */
-  .tk-kpi-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .tk-kpi {
-    background: #fff; border: 1px solid var(--gray-bd); border-radius: 10px;
-    padding: 10px 8px; min-width: 0;
-  }
-  .tk-kpi-lbl { font-size: 10.5px; font-weight: 700; color: var(--gray-text); text-transform: uppercase; line-height: 1.2; }
-  .tk-kpi-val { font-size: 16px; font-weight: 800; color: var(--dark-text); margin-top: 3px; word-break: break-word; }
-
-  /* Filter collapsible */
+  /* Shared cards & inputs */
   .tk-card {
     background: #fff; border: 1px solid var(--gray-bd); border-radius: 12px;
     padding: 12px; margin-bottom: 12px;
@@ -66,25 +53,67 @@
   }
   .tk-btn-primary { background: var(--green-700); border-color: var(--green-700); color: #fff; }
   .tk-btn-danger { border-color: #fca5a5; color: #b91c1c; background: #fef2f2; }
+  .tk-btn-warn { border-color: #d97706; background: #d97706; color: #fff; }
   .tk-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* Per-tank Stock Cards & Period Change Cards */
+  .tk-stock-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .tk-stock-card {
+    background: #fff; border: 1px solid var(--gray-bd); border-radius: 12px;
+    padding: 12px; min-width: 0;
+  }
+  .tk-stock-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;
+  }
+  .tk-stock-kg { font-size: 20px; font-weight: 800; color: var(--dark-text); }
+  .tk-stock-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; color: var(--gray-text); margin-top: 4px;
+  }
+  .tk-bar-bg {
+    width: 100%; height: 6px; background: #eeeee9; border-radius: 999px; overflow: hidden; margin-top: 8px;
+  }
+  .tk-bar-fill { height: 100%; border-radius: 999px; }
+
+  .tk-period-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .tk-kpi {
+    background: #fff; border: 1px solid var(--gray-bd); border-radius: 10px;
+    padding: 10px 12px; min-width: 0;
+  }
+  .tk-kpi-lbl { font-size: 11px; font-weight: 700; color: var(--gray-text); text-transform: uppercase; line-height: 1.2; }
+  .tk-kpi-val { font-size: 16px; font-weight: 800; color: var(--dark-text); margin-top: 4px; word-break: break-word; }
 
   /* Chart */
   .tk-chart-box { position: relative; height: 220px; width: 100%; }
 
-  /* Gas & status pills */
+  /* Gas & status pills — unified per-gas palette */
   .gas-pill {
     display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
     font-size: 11px; font-weight: 700; text-transform: uppercase;
   }
-  .gas-Oxygen   { background: #e0f7fa; color: #00838f; }
-  .gas-Nitrogen { background: #f3e5f5; color: #6a1b9a; }
-  .gas-Argon    { background: #e8f0fe; color: #1a73e8; }
-  .test-pill { background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+  .gas-Oxygen   { background: #e0f7fa; color: #00838f; border: 1px solid #b2ebf2; }
+  .gas-Nitrogen { background: #f3e5f5; color: #6a1b9a; border: 1px solid #e1bee7; }
+  .gas-Argon    { background: #e8f0fe; color: #1a73e8; border: 1px solid #d2e3fc; }
+  .test-pill {
+    display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+    padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 700;
+  }
 
   /* Phone cards vs PC table */
   .tk-mob-cards { display: flex; flex-direction: column; gap: 10px; }
   .tk-pc-table-wrap { display: none; }
   .tk-rcard { background: #fff; border: 1px solid var(--gray-bd); border-radius: 10px; padding: 10px; }
+  .tk-rcard.is-test-row { background: #fffbeb; border-color: #fde68a; }
   .tk-rcard-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
   .tk-rcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12.5px; color: var(--dark-text); }
 
@@ -94,8 +123,9 @@
   .tk-actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
   @media (min-width: 768px) {
-    .tk-kpi { padding: 14px 16px; }
-    .tk-kpi-val { font-size: 22px; }
+    .tk-stock-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tk-kpi { padding: 12px 16px; }
+    .tk-kpi-val { font-size: 20px; }
     .tk-chart-box { height: 280px; }
     .tk-mob-cards { display: none; }
     .tk-pc-table-wrap { display: block; overflow-x: auto; }
@@ -106,6 +136,7 @@
       white-space: nowrap; cursor: pointer; user-select: none;
     }
     .tk-table td { padding: 9px 8px; border-bottom: 1px solid #eeeee9; white-space: nowrap; }
+    .tk-table tr.is-test-row td { background: #fffcf0; }
     .tk-setup-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
     .tk-factors-grid { grid-template-columns: repeat(3, 1fr); }
   }
@@ -128,64 +159,46 @@
     {% endif %}
   {% endwith %}
 
-  <div class="tk-tabs">
-    <a href="/admin/tanks?tab=entry" class="tk-tab {{ 'active' if active_tab == 'entry' else '' }}">Daily Entry</a>
-    <a href="/admin/tanks?tab=report" class="tk-tab {{ 'active' if active_tab == 'report' else '' }}">Reports</a>
-    <a href="/admin/tanks?tab=setup" class="tk-tab {{ 'active' if active_tab == 'setup' else '' }}">Setup</a>
+  <div class="tk-tabs" role="tablist">
+    <a href="/admin/tanks?tab=entry" id="tk-tab-btn-entry" class="tk-tab {{ 'active' if active_tab == 'entry' else '' }}" onclick="return onTankTabClick(event, 'entry')">Daily Entry</a>
+    <a href="/admin/tanks?tab=report" id="tk-tab-btn-report" class="tk-tab {{ 'active' if active_tab == 'report' else '' }}" onclick="return onTankTabClick(event, 'report')">Reports</a>
+    <a href="/admin/tanks?tab=setup" id="tk-tab-btn-setup" class="tk-tab {{ 'active' if active_tab == 'setup' else '' }}" onclick="return onTankTabClick(event, 'setup')">Setup</a>
   </div>
 
-  {% if active_tab == 'entry' %}
+  <!-- TAB 1: DAILY ENTRY -->
+  <section id="tk-panel-entry" style="display: {{ 'block' if active_tab == 'entry' else 'none' }};">
     {% include '_tank_entry_panel.html' %}
+  </section>
 
-  {% elif active_tab == 'report' %}
-    <!-- 3 Compact KPIs in one row -->
-    <div class="tk-kpi-row">
-      <div class="tk-kpi">
-        <div class="tk-kpi-lbl">Current Stock</div>
-        <div class="tk-kpi-val">{{ "{:,.1f}".format(kpi_current_kg) }} kg</div>
-      </div>
-      <div class="tk-kpi">
-        <div class="tk-kpi-lbl">Net Decrease</div>
-        <div class="tk-kpi-val" style="color:#b91c1c;">{{ "{:,.1f}".format(kpi_decrease_kg) }} kg</div>
-      </div>
-      <div class="tk-kpi">
-        <div class="tk-kpi-lbl">Net Increase</div>
-        <div class="tk-kpi-val" style="color:var(--green-700);">+{{ "{:,.1f}".format(kpi_increase_kg) }} kg</div>
-      </div>
-    </div>
+  <!-- TAB 2: REPORTS (lazy-loaded + refetched on open) -->
+  <section id="tk-panel-report" style="display: {{ 'block' if active_tab == 'report' else 'none' }};">
+    <div id="tk-rep-stock-cards" class="tk-stock-grid"></div>
+    <div id="tk-rep-period-row" class="tk-period-row"></div>
 
-    <!-- Collapsible Filters -->
     <div class="tk-card">
       <details open id="tk-filter-details">
         <summary class="tk-filter-summary">
           <span>Filters &amp; Export</span>
-          <span style="font-size:12px; color:var(--gray-text);">{{ from_date_str }} to {{ to_date_str }}</span>
         </summary>
-        <form method="GET" action="/admin/tanks" style="margin-top:8px;">
-          <input type="hidden" name="tab" value="report">
+        <form id="tk-rep-filter-form" onsubmit="applyReportFilters(event)" style="margin-top:8px;">
           <div class="tk-filter-grid">
             <div>
               <label class="tk-lbl">From</label>
-              <input type="date" name="from_date" class="tk-inp" value="{{ from_date_str }}">
+              <input type="date" id="rf-from" name="from_date" class="tk-inp" value="{{ from_date_str }}" onchange="syncExportHref()">
             </div>
             <div>
               <label class="tk-lbl">To</label>
-              <input type="date" name="to_date" class="tk-inp" value="{{ to_date_str }}">
+              <input type="date" id="rf-to" name="to_date" class="tk-inp" value="{{ to_date_str }}" onchange="syncExportHref()">
             </div>
             <div>
               <label class="tk-lbl">Tank</label>
-              <select name="tank_id" class="tk-sel">
+              <select id="rf-tank" name="tank_id" class="tk-sel" onchange="syncExportHref()">
                 <option value="">All Tanks</option>
-                {% for t in all_tanks %}
-                  <option value="{{ t.id }}" {{ 'selected' if filter_tank_id == (t.id|string) else '' }}>
-                    {{ t.name }}{% if not t.is_active %} (Inactive){% endif %}
-                  </option>
-                {% endfor %}
               </select>
             </div>
             <div>
               <label class="tk-lbl">Gas</label>
-              <select name="gas" class="tk-sel">
+              <select id="rf-gas" name="gas" class="tk-sel" onchange="syncExportHref()">
                 <option value="">All Gases</option>
                 {% for g in ('Oxygen', 'Nitrogen', 'Argon') %}
                   <option value="{{ g }}" {{ 'selected' if filter_gas == g else '' }}>{{ g }}</option>
@@ -195,158 +208,58 @@
           </div>
           <div class="tk-actions-row">
             <button type="submit" class="tk-btn tk-btn-primary">Apply</button>
-            <a href="/admin/tanks?tab=report" class="tk-btn">Reset</a>
-            <a href="/admin/tanks/export?from_date={{ from_date_str }}&to_date={{ to_date_str }}&tank_id={{ filter_tank_id }}" class="tk-btn">Export Excel</a>
+            <button type="button" class="tk-btn" onclick="resetReportFilters()">Reset</button>
+            <a id="tk-export-link" href="/admin/tanks/export?from_date={{ from_date_str }}&to_date={{ to_date_str }}&tank_id={{ filter_tank_id }}&gas={{ filter_gas }}" class="tk-btn">Export Excel</a>
           </div>
         </form>
       </details>
     </div>
 
-    <!-- kg-over-time Chart -->
     <div class="tk-card">
       <div style="font-size:13.5px; font-weight:700; margin-bottom:8px;">Liquid Stock Over Time (kg)</div>
       <div class="tk-chart-box"><canvas id="tk-trend-chart"></canvas></div>
     </div>
 
-    {% if not all_tanks %}
-      <div class="tk-card" style="text-align:center; padding:28px 16px;">
-        <div style="font-weight:700;">No tanks set up yet</div>
-        <a href="/admin/tanks?tab=setup" class="tk-btn tk-btn-primary" style="margin-top:10px;">Manage tanks</a>
-      </div>
-    {% elif not readings %}
-      <div class="tk-card" style="text-align:center; color:var(--gray-text); padding:24px;">No readings in selected date range.</div>
-    {% else %}
-      <!-- Phone Cards -->
-      <div class="tk-mob-cards">
-        {% for r in readings %}
-        <div class="tk-rcard">
-          <div class="tk-rcard-top">
-            <div>
-              <strong>{{ r.tank_name }}</strong>
-              <span class="gas-pill gas-{{ r.tank_gas }}">{{ r.tank_gas }}</span>
-              {% if r.is_test %}<span class="test-pill">TEST</span>{% endif %}
-            </div>
-            <span style="font-size:12px; color:var(--gray-text);">{{ r.reading_date }}</span>
-          </div>
-          <div class="tk-rcard-grid">
-            <div>Reading: <strong>{{ r.gauge_reading }} {{ r.gauge_unit }}</strong></div>
-            <div>Pressure: <strong>{{ r.pressure_value if r.pressure_value is not none else '—' }} {{ r.pressure_unit if r.pressure_value is not none else '' }}</strong></div>
-            <div>kg: <strong>{{ "{:,.1f}".format(r.kg) if r.kg is not none else '—' }}</strong></div>
-            <div>SM&sup3;: <strong>{{ "{:,.1f}".format(r.sm3) if r.sm3 is not none else '—' }}</strong></div>
-            <div>Change: <strong>{{ "{:+,.1f} kg".format(r.change_kg) if r.change_kg is not none else '—' }}</strong></div>
-            <div>Days prev: <strong>{{ r.days_since if r.days_since is not none else '—' }}</strong></div>
-            <div>Status: <strong>{{ r.status }}</strong></div>
-            <div>
-              <button type="button" class="tk-btn" style="min-height:36px; padding:0 10px; font-size:12px;" onclick="toggleTestFlag({{ r.id }}, this)">
-                {{ 'Unmark Test' if r.is_test else 'Mark Test' }}
-              </button>
-            </div>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
+    <div id="tk-rep-empty" class="tk-card" style="display:none; text-align:center; padding:24px;"></div>
+    <div id="tk-rep-mob-cards" class="tk-mob-cards"></div>
+    <div id="tk-rep-pc-wrap" class="tk-card tk-pc-table-wrap" style="display:none;">
+      <table class="tk-table" id="tk-report-table">
+        <thead>
+          <tr>
+            <th onclick="sortReportTable(0, 'num')">Date</th>
+            <th onclick="sortReportTable(1, 'str')">Tank</th>
+            <th onclick="sortReportTable(2, 'str')">Gas</th>
+            <th onclick="sortReportTable(3, 'num')">Reading</th>
+            <th onclick="sortReportTable(4, 'num')">Pressure</th>
+            <th onclick="sortReportTable(5, 'num')">kg</th>
+            <th onclick="sortReportTable(6, 'num')">SM&sup3;</th>
+            <th onclick="sortReportTable(7, 'num')">Change (kg)</th>
+            <th onclick="sortReportTable(8, 'num')">Days Prev</th>
+            <th onclick="sortReportTable(9, 'str')">Status</th>
+            <th onclick="sortReportTable(10, 'str')">Test Flag</th>
+          </tr>
+        </thead>
+        <tbody id="tk-rep-tbody"></tbody>
+      </table>
+    </div>
+  </section>
 
-      <!-- PC Sortable Table -->
-      <div class="tk-card tk-pc-table-wrap">
-        <table class="tk-table" id="tk-report-table">
-          <thead>
-            <tr>
-              <th onclick="sortReportTable(0, 'str')">Date</th>
-              <th onclick="sortReportTable(1, 'str')">Tank</th>
-              <th onclick="sortReportTable(2, 'str')">Gas</th>
-              <th onclick="sortReportTable(3, 'num')">Reading</th>
-              <th onclick="sortReportTable(4, 'str')">Unit</th>
-              <th onclick="sortReportTable(5, 'num')">Pressure</th>
-              <th onclick="sortReportTable(6, 'str')">Unit</th>
-              <th onclick="sortReportTable(7, 'num')">kg</th>
-              <th onclick="sortReportTable(8, 'num')">SM&sup3;</th>
-              <th onclick="sortReportTable(9, 'num')">Change (kg)</th>
-              <th onclick="sortReportTable(10, 'num')">Days Prev</th>
-              <th onclick="sortReportTable(11, 'str')">Status</th>
-              <th onclick="sortReportTable(12, 'str')">Test Flag</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for r in readings %}
-            <tr>
-              <td data-val="{{ r.reading_date }}">{{ r.reading_date }}</td>
-              <td data-val="{{ r.tank_name }}">{{ r.tank_name }}{% if not r.tank_is_active %} <small>(Inactive)</small>{% endif %}</td>
-              <td data-val="{{ r.tank_gas }}"><span class="gas-pill gas-{{ r.tank_gas }}">{{ r.tank_gas }}</span></td>
-              <td data-val="{{ r.gauge_reading }}">{{ r.gauge_reading }}</td>
-              <td data-val="{{ r.gauge_unit }}">{{ r.gauge_unit }}</td>
-              <td data-val="{{ r.pressure_value if r.pressure_value is not none else -1 }}">{{ r.pressure_value if r.pressure_value is not none else '—' }}</td>
-              <td data-val="{{ r.pressure_unit }}">{{ r.pressure_unit if r.pressure_value is not none else '' }}</td>
-              <td data-val="{{ r.kg if r.kg is not none else -1 }}">{{ "{:,.1f}".format(r.kg) if r.kg is not none else '—' }}</td>
-              <td data-val="{{ r.sm3 if r.sm3 is not none else -1 }}">{{ "{:,.1f}".format(r.sm3) if r.sm3 is not none else '—' }}</td>
-              <td data-val="{{ r.change_kg if r.change_kg is not none else 0 }}">{{ "{:+,.1f}".format(r.change_kg) if r.change_kg is not none else '—' }}</td>
-              <td data-val="{{ r.days_since if r.days_since is not none else -1 }}">{{ r.days_since if r.days_since is not none else '—' }}</td>
-              <td data-val="{{ r.status }}">{{ r.status }}</td>
-              <td data-val="{{ '1' if r.is_test else '0' }}">
-                <button type="button" class="tk-btn" style="min-height:36px; padding:0 10px; font-size:12px;" onclick="toggleTestFlag({{ r.id }}, this)">
-                  {{ 'Test (Undo)' if r.is_test else 'Mark Test' }}
-                </button>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% endif %}
+  <!-- TAB 3: SETUP (lazy-loaded on first open) -->
+  <section id="tk-panel-setup" style="display: {{ 'block' if active_tab == 'setup' else 'none' }};">
+    <div id="tk-setup-flash" class="tk-card" style="display:none; font-weight:600; font-size:13.5px;"></div>
 
-  {% else %}
-    <!-- SETUP TAB -->
     <div class="tk-card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <h2 style="margin:0; font-size:16px;">Storage Tanks</h2>
         <button type="button" class="tk-btn tk-btn-primary" onclick="openAddTank()">+ Add Tank</button>
       </div>
-
-      {% if not tanks_setup %}
-        <div style="padding:20px; text-align:center; color:var(--gray-text);">No tanks set up yet. Add your first tank above.</div>
-      {% else %}
-        <div class="tk-setup-grid">
-          {% for row in tanks_setup %}
-          {% set t = row.tank %}
-          <div class="tk-card" style="margin-bottom:0;">
-            <div class="tk-rcard-top">
-              <div>
-                <strong>{{ t.name }}</strong>
-                <span class="gas-pill gas-{{ t.gas }}">{{ t.gas }}</span>
-              </div>
-              <span style="font-size:12px; font-weight:700; color:{{ '#166534' if t.is_active else '#6b7280' }};">
-                {{ 'Active' if t.is_active else 'Inactive' }}
-              </span>
-            </div>
-            <div style="font-size:12.5px; color:var(--gray-text); line-height:1.5;">
-              <div>Gauge: <strong>{{ gauge_labels.get(t.gauge_type, t.gauge_type) }}</strong></div>
-              {% if t.chart_model %}<div>Model: <strong>{{ t.chart_model }}</strong></div>{% endif %}
-              <div>Pressure unit: <strong>{{ t.default_pressure_unit }}</strong> &middot; Order: {{ t.display_order }}</div>
-              <div>Readings: <strong>{{ row.readings_count }}</strong>{% if row.locked %} (Gas &amp; model locked){% endif %}</div>
-              {% if t.location_notes %}<div>Notes: {{ t.location_notes }}</div>{% endif %}
-            </div>
-            <div class="tk-actions-row">
-              <button type="button" class="tk-btn" data-tank='{{ row.tank_json | tojson }}' data-locked="{{ '1' if row.locked else '0' }}" onclick="openEditTank(this)">Edit</button>
-              <form method="POST" action="/admin/tank_levels/tanks/toggle_status" onsubmit="lockSubmitBtn(this)" style="display:inline;">
-                <input type="hidden" name="tank_id" value="{{ t.id }}">
-                <button type="submit" class="tk-btn">{{ 'Deactivate' if t.is_active else 'Activate' }}</button>
-              </form>
-              {% if row.readings_count == 0 %}
-                <form method="POST" action="/admin/tank_levels/tanks/delete" onsubmit="lockSubmitBtn(this)" style="display:inline;">
-                  <input type="hidden" name="tank_id" value="{{ t.id }}">
-                  <button type="button" class="tk-btn tk-btn-danger" onclick="armDelete(this)">Delete</button>
-                </form>
-              {% endif %}
-            </div>
-          </div>
-          {% endfor %}
-        </div>
-      {% endif %}
+      <div id="tk-setup-tanks-container" style="padding:16px; text-align:center; color:var(--gray-text);">Loading tanks...</div>
     </div>
 
     <!-- Add/Edit Tank Form Panel -->
     <div id="tk-tank-form-card" class="tk-card" style="display:none;">
       <h3 id="tk-form-title" style="margin:0 0 10px 0; font-size:16px;">Add Tank</h3>
-      <form id="tk-tank-form" method="POST" action="/admin/tank_levels/tanks/create" onsubmit="lockSubmitBtn(this)">
+      <form id="tk-tank-form" method="POST" action="/admin/tank_levels/tanks/create" onsubmit="return submitSetupForm(event, this)">
         <input type="hidden" name="tank_id" id="tf-id">
         <div class="tk-filter-grid">
           <div>
@@ -371,11 +284,7 @@
           <div id="tf-model-wrap">
             <label class="tk-lbl">Chart Model</label>
             <select name="chart_model" id="tf-model" class="tk-sel">
-              {% for m in models_info %}
-                <option value="{{ m.model.model_name }}">{{ m.model.model_name }}</option>
-              {% else %}
-                <option value="13K17VEN">13K17VEN</option>
-              {% endfor %}
+              <option value="13K17VEN">13K17VEN</option>
             </select>
           </div>
           <div id="tf-full-wrap">
@@ -418,43 +327,16 @@
 
     <!-- Factors: One card per gas -->
     <h2 style="margin:14px 0 8px; font-size:16px;">Conversion Factors</h2>
-    <div class="tk-factors-grid" style="margin-bottom:14px;">
-      {% for f in factors_rows %}
-      <div class="tk-card" style="margin-bottom:0;">
-        <div style="font-weight:700; margin-bottom:8px;">
-          <span class="gas-pill gas-{{ f.gas }}">{{ f.gas }}</span>
-        </div>
-        <form method="POST" action="/admin/tank_levels/factors/update" onsubmit="lockSubmitBtn(this)">
-          <input type="hidden" name="gas" value="{{ f.gas }}">
-          <div style="margin-bottom:8px;">
-            <label class="tk-lbl">kg per Litre</label>
-            <input type="number" step="0.0001" min="0.0001" name="kg_per_litre" class="tk-inp" value="{{ f.kg_per_litre }}" required>
-          </div>
-          <div style="margin-bottom:10px;">
-            <label class="tk-lbl">SM&sup3; per kg</label>
-            <input type="number" step="0.0001" min="0.0001" name="sm3_per_kg" class="tk-inp" value="{{ f.sm3_per_kg }}" required>
-          </div>
-          <button type="submit" class="tk-btn tk-btn-primary" style="width:100%;">Save {{ f.gas }}</button>
-        </form>
-      </div>
-      {% endfor %}
-    </div>
+    <div id="tk-setup-factors-grid" class="tk-factors-grid" style="margin-bottom:14px;"></div>
 
     <!-- Charts List + Collapsible CSV Paste -->
     <div class="tk-card">
       <h2 style="margin:0 0 8px 0; font-size:16px;">Calibration Chart Models</h2>
-      {% for mi in models_info %}
-        <div style="padding:6px 0; border-bottom:1px dashed #e5e7eb; font-size:13.5px;">
-          <strong>{{ mi.model.model_name }}</strong> &mdash; {{ mi.row_count }} calibration row(s)
-          {% if mi.model.description %}<div style="font-size:12px; color:var(--gray-text);">{{ mi.model.description }}</div>{% endif %}
-        </div>
-      {% else %}
-        <div style="font-size:13px; color:var(--gray-text);">No chart models seeded yet.</div>
-      {% endfor %}
+      <div id="tk-setup-models-list" style="font-size:13px; color:var(--gray-text);">Loading chart models...</div>
 
       <details style="margin-top:12px;">
         <summary class="tk-filter-summary">Paste New Calibration CSV (mmwc,litres)</summary>
-        <form method="POST" action="/admin/tank_levels/charts/upload" onsubmit="lockSubmitBtn(this)" style="margin-top:8px;">
+        <form method="POST" action="/admin/tank_levels/charts/upload" onsubmit="return submitSetupForm(event, this)" style="margin-top:8px;">
           <div class="tk-filter-grid">
             <div>
               <label class="tk-lbl">Model Name</label>
@@ -485,18 +367,531 @@
         </form>
       </details>
     </div>
-  {% endif %}
+  </section>
 </div>
 
 <script>
-  function lockSubmitBtn(form) {
-    const btns = form.querySelectorAll('button[type="submit"]');
+  const INITIAL_TAB = {{ active_tab | tojson }};
+  const DEFAULT_FROM_DATE = {{ from_date_str | tojson }};
+  const DEFAULT_TO_DATE = {{ to_date_str | tojson }};
+  const INITIAL_TANK_ID = {{ filter_tank_id | tojson }};
+  const INITIAL_GAS = {{ filter_gas | tojson }};
+  const GAS_COLORS = {
+    Oxygen:   '#00838f',
+    Nitrogen: '#6a1b9a',
+    Argon:    '#1a73e8'
+  };
+
+  let currentTab = INITIAL_TAB;
+  let setupLoaded = false;
+  let setupTanksById = {};
+  let trendChartInstance = null;
+  let sortDir = {};
+
+  function onTankTabClick(ev, tab) {
+    if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button === 1)) return true;
+    if (ev) ev.preventDefault();
+    switchTankTab(tab, true);
+    return false;
+  }
+
+  function switchTankTab(tab, pushHistory = true) {
+    if (!['entry', 'report', 'setup'].includes(tab)) tab = 'entry';
+    currentTab = tab;
+
+    ['entry', 'report', 'setup'].forEach(t => {
+      document.getElementById(`tk-panel-${t}`).style.display = t === tab ? 'block' : 'none';
+      document.getElementById(`tk-tab-btn-${t}`).classList.toggle('active', t === tab);
+    });
+
+    if (pushHistory) {
+      const url = new URL(window.location.href);
+      url.pathname = '/admin/tanks';
+      url.searchParams.set('tab', tab);
+      window.history.pushState({ tab }, '', url.toString());
+    }
+
+    if (tab === 'entry') {
+      if (!state.loadedOnce) {
+        loadTanks(document.getElementById('te-date').value || IST_TODAY);
+      }
+    } else if (tab === 'report') {
+      // Always refetch Reports fresh on tab open so 60-120s preview cache never leaves stale figures
+      loadReports();
+    } else if (tab === 'setup') {
+      if (!setupLoaded) {
+        loadSetup();
+      }
+    }
+  }
+  window.switchTankTab = switchTankTab;
+
+  window.addEventListener('popstate', function(ev) {
+    const url = new URL(window.location.href);
+    const t = (ev.state && ev.state.tab) || url.searchParams.get('tab') || 'entry';
+    switchTankTab(t, false);
+  });
+
+  window.addEventListener('tanks:saved', function() {
+    if (currentTab === 'report') loadReports();
+  });
+
+  /* ── REPORTS TAB ── */
+  function syncExportHref() {
+    const f = document.getElementById('rf-from').value || DEFAULT_FROM_DATE;
+    const t = document.getElementById('rf-to').value || DEFAULT_TO_DATE;
+    const tid = document.getElementById('rf-tank').value || '';
+    const gas = document.getElementById('rf-gas').value || '';
+    const link = document.getElementById('tk-export-link');
+    if (link) {
+      link.href = `/admin/tanks/export?from_date=${encodeURIComponent(f)}&to_date=${encodeURIComponent(t)}&tank_id=${encodeURIComponent(tid)}&gas=${encodeURIComponent(gas)}`;
+    }
+  }
+
+  function applyReportFilters(ev) {
+    if (ev) ev.preventDefault();
+    syncExportHref();
+    loadReports();
+    return false;
+  }
+
+  function resetReportFilters() {
+    document.getElementById('rf-from').value = DEFAULT_FROM_DATE;
+    document.getElementById('rf-to').value = DEFAULT_TO_DATE;
+    document.getElementById('rf-tank').value = '';
+    document.getElementById('rf-gas').value = '';
+    syncExportHref();
+    loadReports();
+  }
+
+  async function loadReports() {
+    const fromVal = document.getElementById('rf-from').value || DEFAULT_FROM_DATE;
+    const toVal = document.getElementById('rf-to').value || DEFAULT_TO_DATE;
+    const tankEl = document.getElementById('rf-tank');
+    const tankVal = tankEl.dataset.pendingVal || tankEl.value || '';
+    const gasVal = document.getElementById('rf-gas').value || '';
+    syncExportHref();
+
+    try {
+      const qs = new URLSearchParams({
+        from_date: fromVal,
+        to_date: toVal,
+        tank_id: tankVal,
+        gas: gasVal
+      });
+      const res = await fetch(`/api/admin/tanks/reports?${qs.toString()}`);
+      const data = await res.json();
+      if (!res.ok || !data.success) return;
+      tankEl.dataset.pendingVal = '';
+      renderReports(data, tankVal);
+    } catch (e) {
+      // Keep current screen intact if offline
+    }
+  }
+
+  function renderReports(data, selectedTankId) {
+    // 1. Sync Tank filter dropdown options
+    const tankSel = document.getElementById('rf-tank');
+    const curSel = selectedTankId != null ? String(selectedTankId) : tankSel.value;
+    tankSel.innerHTML = '<option value="">All Tanks</option>' + (data.tanks_options || []).map(t =>
+      `<option value="${t.id}" ${String(t.id) === curSel ? 'selected' : ''}>${esc(t.name)}${t.is_active ? '' : ' (Inactive)'}</option>`
+    ).join('');
+    syncExportHref();
+
+    // 2. Per-tank Stock Cards
+    const cardsEl = document.getElementById('tk-rep-stock-cards');
+    const stocks = data.per_tank_stock || [];
+    if (!data.has_tanks) {
+      cardsEl.innerHTML = '';
+    } else if (stocks.length === 0) {
+      cardsEl.innerHTML = '';
+    } else {
+      cardsEl.innerHTML = stocks.map(s => {
+        const gColor = GAS_COLORS[s.gas] || '#0F6E56';
+        const kgTxt = s.latest_kg != null ? `${fmtNum(s.latest_kg, 1)} kg` : 'No readings';
+        const pctTxt = s.pct_full != null ? `${fmtNum(s.pct_full, 0)}% full` : '—';
+        const barPct = s.pct_full != null ? Math.max(0, Math.min(100, s.pct_full)) : 0;
+        const lastTxt = s.last_read_date_fmt ? `Last read: ${esc(s.last_read_date_fmt)}` : 'No valid readings yet';
+        return `
+          <div class="tk-stock-card">
+            <div class="tk-stock-top">
+              <strong>${esc(s.tank_name)}${s.is_active ? '' : ' <small>(Inactive)</small>'}</strong>
+              <span class="gas-pill gas-${esc(s.gas)}">${esc(s.gas)}</span>
+            </div>
+            <div class="tk-stock-kg">${kgTxt}</div>
+            <div class="tk-stock-meta">
+              <span>${lastTxt}</span>
+              <strong style="color:${gColor};">${pctTxt}</strong>
+            </div>
+            <div class="tk-bar-bg">
+              <div class="tk-bar-fill" style="width:${barPct}%; background:${gColor};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 3. Period Change KPIs ('Needs 2 readings' instead of 0.0 kg when no tank has >=2 readings)
+    const periodEl = document.getElementById('tk-rep-period-row');
+    if (data.has_period_changes) {
+      periodEl.innerHTML = `
+        <div class="tk-kpi">
+          <div class="tk-kpi-lbl">Net Decrease in Period</div>
+          <div class="tk-kpi-val" style="color:#b91c1c;">${fmtNum(data.kpi_decrease_kg, 1)} kg</div>
+        </div>
+        <div class="tk-kpi">
+          <div class="tk-kpi-lbl">Net Increase in Period</div>
+          <div class="tk-kpi-val" style="color:var(--green-700);">+${fmtNum(data.kpi_increase_kg, 1)} kg</div>
+        </div>
+      `;
+    } else {
+      periodEl.innerHTML = `
+        <div class="tk-kpi">
+          <div class="tk-kpi-lbl">Net Decrease in Period</div>
+          <div class="tk-kpi-val" style="color:var(--gray-text); font-size:14.5px;">Needs 2 readings</div>
+        </div>
+        <div class="tk-kpi">
+          <div class="tk-kpi-lbl">Net Increase in Period</div>
+          <div class="tk-kpi-val" style="color:var(--gray-text); font-size:14.5px;">Needs 2 readings</div>
+        </div>
+      `;
+    }
+
+    // 4. Chart (beginAtZero + consistent gas colors + formatted dates)
+    renderReportChart(data.chart_readings || []);
+
+    // 5. Empty vs Readings Cards / Table
+    const emptyEl = document.getElementById('tk-rep-empty');
+    const mobCards = document.getElementById('tk-rep-mob-cards');
+    const pcWrap = document.getElementById('tk-rep-pc-wrap');
+    const tbody = document.getElementById('tk-rep-tbody');
+    const rows = data.readings || [];
+
+    if (!data.has_tanks) {
+      emptyEl.style.display = 'block';
+      emptyEl.innerHTML = `
+        <div style="font-weight:700;">No tanks set up yet</div>
+        <button type="button" class="tk-btn tk-btn-primary" style="margin-top:10px;" onclick="switchTankTab('setup')">Manage tanks</button>
+      `;
+      mobCards.innerHTML = '';
+      pcWrap.style.display = 'none';
+      return;
+    }
+
+    if (rows.length === 0) {
+      emptyEl.style.display = 'block';
+      emptyEl.innerHTML = '<div style="color:var(--gray-text);">No readings in selected date range.</div>';
+      mobCards.innerHTML = '';
+      pcWrap.style.display = 'none';
+      return;
+    }
+
+    emptyEl.style.display = 'none';
+    pcWrap.style.display = '';
+
+    mobCards.innerHTML = rows.map(r => `
+      <div class="tk-rcard ${r.is_test ? 'is-test-row' : ''}">
+        <div class="tk-rcard-top">
+          <div>
+            <strong>${esc(r.tank_name)}</strong>
+            <span class="gas-pill gas-${esc(r.tank_gas)}">${esc(r.tank_gas)}</span>
+            ${r.is_test ? '<span class="test-pill">TEST</span>' : ''}
+          </div>
+          <span style="font-size:12px; color:var(--gray-text);">${esc(r.reading_date_fmt)}</span>
+        </div>
+        <div class="tk-rcard-grid">
+          <div>Reading: <strong>${esc(r.reading_display)}</strong></div>
+          <div>Pressure: <strong>${esc(r.pressure_display)}</strong></div>
+          <div>kg: <strong>${r.kg != null ? fmtNum(r.kg, 1) : '—'}</strong></div>
+          <div>SM&sup3;: <strong>${r.sm3 != null ? fmtNum(r.sm3, 1) : '—'}</strong></div>
+          <div>Change: <strong>${r.change_kg != null ? (r.change_kg > 0 ? '+' : '') + fmtNum(r.change_kg, 1) + ' kg' : '—'}</strong></div>
+          <div>Days prev: <strong>${r.days_since != null ? r.days_since : '—'}</strong></div>
+          <div>Status: <strong>${esc(r.status)}</strong></div>
+          <div>
+            <button type="button" class="tk-btn" style="min-height:36px; padding:0 10px; font-size:12px;"
+              data-istest="${r.is_test ? '1' : '0'}" onclick="confirmToggleTest(${r.id}, this)">
+              ${r.is_test ? 'Unmark test' : 'Mark as test'}
+            </button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    tbody.innerHTML = rows.map(r => `
+      <tr class="${r.is_test ? 'is-test-row' : ''}">
+        <td data-val="${esc(r.reading_date)}">${esc(r.reading_date_fmt)}</td>
+        <td data-val="${esc(r.tank_name)}">
+          ${esc(r.tank_name)}${r.tank_is_active ? '' : ' <small>(Inactive)</small>'}
+          ${r.is_test ? ' <span class="test-pill">TEST</span>' : ''}
+        </td>
+        <td data-val="${esc(r.tank_gas)}"><span class="gas-pill gas-${esc(r.tank_gas)}">${esc(r.tank_gas)}</span></td>
+        <td data-val="${r.sort_reading_val}">${esc(r.reading_display)}</td>
+        <td data-val="${r.pressure_value != null ? r.pressure_value : -1}">${esc(r.pressure_display)}</td>
+        <td data-val="${r.kg != null ? r.kg : -1}">${r.kg != null ? fmtNum(r.kg, 1) : '—'}</td>
+        <td data-val="${r.sm3 != null ? r.sm3 : -1}">${r.sm3 != null ? fmtNum(r.sm3, 1) : '—'}</td>
+        <td data-val="${r.change_kg != null ? r.change_kg : 0}">${r.change_kg != null ? (r.change_kg > 0 ? '+' : '') + fmtNum(r.change_kg, 1) : '—'}</td>
+        <td data-val="${r.days_since != null ? r.days_since : -1}">${r.days_since != null ? r.days_since : '—'}</td>
+        <td data-val="${esc(r.status)}">${esc(r.status)}</td>
+        <td data-val="${r.is_test ? '1' : '0'}">
+          <button type="button" class="tk-btn" style="min-height:36px; padding:0 10px; font-size:12px;"
+            data-istest="${r.is_test ? '1' : '0'}" onclick="confirmToggleTest(${r.id}, this)">
+            ${r.is_test ? 'Unmark test' : 'Mark as test'}
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderReportChart(raw) {
+    const canvas = document.getElementById('tk-trend-chart');
+    if (!canvas || !window.Chart) return;
+    if (trendChartInstance) {
+      trendChartInstance.destroy();
+      trendChartInstance = null;
+    }
+
+    const datePairs = [];
+    const seenDates = new Set();
+    raw.forEach(r => {
+      if (!seenDates.has(r.reading_date)) {
+        seenDates.add(r.reading_date);
+        datePairs.push({ iso: r.reading_date, fmt: r.reading_date_fmt || r.reading_date });
+      }
+    });
+    datePairs.sort((a, b) => a.iso.localeCompare(b.iso));
+
+    const byTank = {};
+    const tankGas = {};
+    raw.forEach(r => {
+      if (!byTank[r.tank_name]) {
+        byTank[r.tank_name] = {};
+        tankGas[r.tank_name] = r.tank_gas;
+      }
+      byTank[r.tank_name][r.reading_date] = r.kg;
+    });
+
+    const gasSeenCount = {};
+    const datasets = Object.keys(byTank).map(name => {
+      const gas = tankGas[name];
+      const count = (gasSeenCount[gas] = (gasSeenCount[gas] || 0) + 1);
+      const col = GAS_COLORS[gas] || '#0F6E56';
+      return {
+        label: name,
+        data: datePairs.map(dp => byTank[name][dp.iso] != null ? byTank[name][dp.iso] : null),
+        borderColor: col,
+        backgroundColor: col,
+        borderDash: count > 1 ? [6, 4] : [],
+        pointRadius: 4,
+        tension: 0.25,
+        spanGaps: true
+      };
+    });
+
+    trendChartInstance = new Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: { labels: datePairs.map(d => d.fmt), datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            min: 0,
+            ticks: {
+              callback: v => v >= 1000 ? (v / 1000).toFixed(v % 1000 === 0 ? 0 : 1) + 'k' : v
+            }
+          }
+        }
+      }
+    });
+  }
+
+  async function confirmToggleTest(id, btn) {
+    const isTest = btn.dataset.istest === '1';
+    if (btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1';
+      btn.classList.add('tk-btn-warn');
+      btn.textContent = isTest ? 'Confirm unmark?' : 'Confirm test?';
+      setTimeout(() => {
+        if (btn && btn.dataset.armed === '1' && !btn.disabled) {
+          btn.dataset.armed = '0';
+          btn.classList.remove('tk-btn-warn');
+          btn.textContent = isTest ? 'Unmark test' : 'Mark as test';
+        }
+      }, 4000);
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+      const res = await fetch(`/admin/tanks/reading/${id}/toggle-test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (data.success) {
+        await loadReports();
+        if (state.loadedOnce) window.reloadTankEntry();
+      } else {
+        btn.disabled = false;
+      }
+    } catch (e) {
+      btn.disabled = false;
+    }
+  }
+
+  function sortReportTable(colIdx, kind) {
+    const tbl = document.getElementById('tk-report-table');
+    if (!tbl) return;
+    const tbody = tbl.tBodies[0];
+    const rows = Array.from(tbody.rows);
+    sortDir[colIdx] = !sortDir[colIdx];
+    const asc = sortDir[colIdx];
+    rows.sort((a, b) => {
+      const va = a.cells[colIdx].dataset.val || '';
+      const vb = b.cells[colIdx].dataset.val || '';
+      if (kind === 'num') {
+        const na = parseFloat(va), nb = parseFloat(vb);
+        if (!isNaN(na) && !isNaN(nb)) return asc ? (na - nb) : (nb - na);
+      }
+      return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+    });
+    rows.forEach(r => tbody.appendChild(r));
+  }
+
+  /* ── SETUP TAB (lazy-loaded + AJAX save) ── */
+  function showSetupFlash(msg, category) {
+    const el = document.getElementById('tk-setup-flash');
+    el.style.display = 'block';
+    el.style.borderColor = category === 'danger' ? '#fca5a5' : (category === 'warning' ? '#fcd34d' : '#86efac');
+    el.style.background = category === 'danger' ? '#fef2f2' : (category === 'warning' ? '#fffbeb' : '#f0fdf4');
+    el.textContent = msg;
+  }
+
+  async function loadSetup() {
+    try {
+      const res = await fetch('/api/admin/tanks/setup_data');
+      const data = await res.json();
+      if (!res.ok || !data.success) return;
+      setupLoaded = true;
+      renderSetup(data);
+    } catch (e) {
+      document.getElementById('tk-setup-tanks-container').textContent = 'Failed to load setup data.';
+    }
+  }
+
+  function renderSetup(data) {
+    const tanksContainer = document.getElementById('tk-setup-tanks-container');
+    const tanks = data.tanks_setup || [];
+    setupTanksById = {};
+    tanks.forEach(t => { setupTanksById[t.id] = t; });
+    if (tanks.length === 0) {
+      tanksContainer.innerHTML = '<div style="padding:16px; text-align:center; color:var(--gray-text);">No tanks set up yet. Add your first tank above.</div>';
+    } else {
+      tanksContainer.innerHTML = '<div class="tk-setup-grid">' + tanks.map(t => `
+        <div class="tk-card" style="margin-bottom:0; text-align:left;">
+          <div class="tk-rcard-top">
+            <div>
+              <strong>${esc(t.name)}</strong>
+              <span class="gas-pill gas-${esc(t.gas)}">${esc(t.gas)}</span>
+            </div>
+            <span style="font-size:12px; font-weight:700; color:${t.is_active ? '#166534' : '#6b7280'};">
+              ${t.is_active ? 'Active' : 'Inactive'}
+            </span>
+          </div>
+          <div style="font-size:12.5px; color:var(--gray-text); line-height:1.5;">
+            <div>Gauge: <strong>${esc(t.gauge_label)}</strong></div>
+            ${t.chart_model ? `<div>Model: <strong>${esc(t.chart_model)}</strong></div>` : ''}
+            <div>Pressure unit: <strong>${esc(t.default_pressure_unit)}</strong> &middot; Order: ${t.display_order}</div>
+            <div>Readings: <strong>${t.readings_count}</strong>${t.locked ? ' (Gas &amp; model locked)' : ''}</div>
+            ${t.location_notes ? `<div>Notes: ${esc(t.location_notes)}</div>` : ''}
+          </div>
+          <div class="tk-actions-row">
+            <button type="button" class="tk-btn" onclick="openEditTank(${t.id})">Edit</button>
+            <form method="POST" action="/admin/tank_levels/tanks/toggle_status" onsubmit="return submitSetupForm(event, this)" style="display:inline;">
+              <input type="hidden" name="tank_id" value="${t.id}">
+              <button type="submit" class="tk-btn">${t.is_active ? 'Deactivate' : 'Activate'}</button>
+            </form>
+            ${t.readings_count === 0 ? `
+              <form method="POST" action="/admin/tank_levels/tanks/delete" onsubmit="return submitSetupForm(event, this)" style="display:inline;">
+                <input type="hidden" name="tank_id" value="${t.id}">
+                <button type="button" class="tk-btn tk-btn-danger" onclick="armDelete(this)">Delete</button>
+              </form>` : ''}
+          </div>
+        </div>
+      `).join('') + '</div>';
+    }
+
+    // Factors
+    const facGrid = document.getElementById('tk-setup-factors-grid');
+    facGrid.innerHTML = (data.factors_rows || []).map(f => `
+      <div class="tk-card" style="margin-bottom:0;">
+        <div style="font-weight:700; margin-bottom:8px;">
+          <span class="gas-pill gas-${esc(f.gas)}">${esc(f.gas)}</span>
+        </div>
+        <form method="POST" action="/admin/tank_levels/factors/update" onsubmit="return submitSetupForm(event, this)">
+          <input type="hidden" name="gas" value="${esc(f.gas)}">
+          <div style="margin-bottom:8px;">
+            <label class="tk-lbl">kg per Litre</label>
+            <input type="number" step="0.0001" min="0.0001" name="kg_per_litre" class="tk-inp" value="${esc(f.kg_per_litre)}" required>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label class="tk-lbl">SM&sup3; per kg</label>
+            <input type="number" step="0.0001" min="0.0001" name="sm3_per_kg" class="tk-inp" value="${esc(f.sm3_per_kg)}" required>
+          </div>
+          <button type="submit" class="tk-btn tk-btn-primary" style="width:100%;">Save ${esc(f.gas)}</button>
+        </form>
+      </div>
+    `).join('');
+
+    // Chart models dropdown + list
+    const models = data.models_info || [];
+    const modelSel = document.getElementById('tf-model');
+    if (modelSel && models.length) {
+      modelSel.innerHTML = models.map(m => `<option value="${esc(m.model_name)}">${esc(m.model_name)}</option>`).join('');
+    }
+    const mList = document.getElementById('tk-setup-models-list');
+    mList.innerHTML = models.length
+      ? models.map(m => `
+          <div style="padding:6px 0; border-bottom:1px dashed #e5e7eb; font-size:13.5px; color:var(--dark-text);">
+            <strong>${esc(m.model_name)}</strong> &mdash; ${m.row_count} calibration row(s)
+            ${m.description ? `<div style="font-size:12px; color:var(--gray-text);">${esc(m.description)}</div>` : ''}
+          </div>
+        `).join('')
+      : '<div>No chart models seeded yet.</div>';
+  }
+
+  async function submitSetupForm(ev, form) {
+    if (ev) ev.preventDefault();
+    const btns = form.querySelectorAll('button[type="submit"], button.tk-btn-danger');
+    const origTexts = Array.from(btns).map(b => b.textContent);
     btns.forEach(b => { b.disabled = true; b.textContent = 'Saving...'; });
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: new FormData(form)
+      });
+      const data = await res.json();
+      showSetupFlash(data.message || 'Saved.', data.category || (data.success ? 'success' : 'danger'));
+      if (data.success) {
+        document.getElementById('tk-tank-form-card').style.display = 'none';
+        await loadSetup();
+        const hasDrafts = Object.values(state.inputs || {}).some(st => st.reading && st.reading.trim() !== '');
+        if (!hasDrafts && state.loadedOnce) window.reloadTankEntry();
+      }
+    } catch (e) {
+      showSetupFlash('Save request failed.', 'danger');
+    } finally {
+      btns.forEach((b, idx) => { b.disabled = false; b.textContent = origTexts[idx]; });
+    }
+    return false;
   }
 
   function armDelete(btn) {
     if (btn.dataset.armed === '1') {
-      btn.closest('form').submit();
+      submitSetupForm(null, btn.closest('form'));
       return;
     }
     btn.dataset.armed = '1';
@@ -530,9 +925,10 @@
     card.scrollIntoView({ behavior: 'smooth' });
   }
 
-  function openEditTank(btn) {
-    const t = JSON.parse(btn.dataset.tank);
-    const locked = btn.dataset.locked === '1';
+  function openEditTank(tankId) {
+    const t = setupTanksById[tankId];
+    if (!t) return;
+    const locked = Boolean(t.locked);
     const card = document.getElementById('tk-tank-form-card');
     const form = document.getElementById('tk-tank-form');
     form.action = '/admin/tank_levels/tanks/edit';
@@ -583,78 +979,18 @@
     }
   }
 
-  async function toggleTestFlag(id, btn) {
-    if (btn.disabled) return;
-    btn.disabled = true;
-    try {
-      const res = await fetch(`/admin/tanks/reading/${id}/toggle-test`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const data = await res.json();
-      if (data.success) window.location.reload();
-      else btn.disabled = false;
-    } catch (e) {
-      btn.disabled = false;
-    }
-  }
-
-  let sortDir = {};
-  function sortReportTable(colIdx, kind) {
-    const tbl = document.getElementById('tk-report-table');
-    if (!tbl) return;
-    const tbody = tbl.tBodies[0];
-    const rows = Array.from(tbody.rows);
-    sortDir[colIdx] = !sortDir[colIdx];
-    const asc = sortDir[colIdx];
-    rows.sort((a, b) => {
-      const va = a.cells[colIdx].dataset.val || '';
-      const vb = b.cells[colIdx].dataset.val || '';
-      if (kind === 'num') return asc ? (parseFloat(va) - parseFloat(vb)) : (parseFloat(vb) - parseFloat(va));
-      return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-    });
-    rows.forEach(r => tbody.appendChild(r));
-  }
-
-  {% if active_tab == 'report' %}
   document.addEventListener('DOMContentLoaded', function() {
     const det = document.getElementById('tk-filter-details');
     if (det && window.innerWidth < 768) det.open = false;
 
-    const raw = {{ chart_readings | tojson }};
-    const canvas = document.getElementById('tk-trend-chart');
-    if (!canvas || !window.Chart) return;
-    const dates = Array.from(new Set(raw.map(r => r.reading_date))).sort();
-    const byTank = {};
-    raw.forEach(r => {
-      if (!byTank[r.tank_name]) byTank[r.tank_name] = {};
-      byTank[r.tank_name][r.reading_date] = r.kg;
-    });
-    const colors = ['#0F6E56', '#1a73e8', '#7e22ce', '#b45309'];
-    const datasets = Object.keys(byTank).map((name, i) => ({
-      label: name,
-      data: dates.map(d => byTank[name][d] != null ? byTank[name][d] : null),
-      borderColor: colors[i % colors.length],
-      backgroundColor: colors[i % colors.length],
-      tension: 0.25,
-      spanGaps: true
-    }));
-    new Chart(canvas.getContext('2d'), {
-      type: 'line',
-      data: { labels: dates, datasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            ticks: {
-              callback: v => v >= 1000 ? (v / 1000).toFixed(v % 1000 === 0 ? 0 : 1) + 'k' : v
-            }
-          }
-        }
-      }
-    });
+    const tankSel = document.getElementById('rf-tank');
+    if (tankSel && INITIAL_TANK_ID) tankSel.dataset.pendingVal = INITIAL_TANK_ID;
+
+    if (INITIAL_TAB === 'report') {
+      loadReports();
+    } else if (INITIAL_TAB === 'setup') {
+      loadSetup();
+    }
   });
-  {% endif %}
 </script>
 {% endblock %}

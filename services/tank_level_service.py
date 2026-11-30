@@ -162,6 +162,51 @@ def normalize_pressure_unit(unit: str) -> str:
     return 'kg/cm2'
 
 
+def format_date_display(d) -> str:
+    """Format a date object or YYYY-MM-DD string consistently as '28 Nov 2026'."""
+    if not d:
+        return ''
+    if isinstance(d, str):
+        try:
+            d = datetime.strptime(d.strip(), '%Y-%m-%d').date()
+        except ValueError:
+            return d
+    return d.strftime('%d %b %Y')
+
+
+def format_reading_display(gauge_reading, gauge_unit: str, gauge_type_used: str = '') -> str:
+    """Format stored gauge reading with its unit ('3,000 L' for direct L x 1000, '800 mmWC' for plate)."""
+    if gauge_reading is None:
+        return '—'
+    val = float(gauge_reading)
+    if gauge_type_used == GAUGE_DIRECT or gauge_unit == GAUGE_UNITS[GAUGE_DIRECT]:
+        litres_equiv = val * 1000.0
+        return f"{litres_equiv:,.0f} L"
+    if abs(val - round(val)) < 1e-6:
+        return f"{val:,.0f} {gauge_unit}"
+    return f"{val:,.2f} {gauge_unit}".rstrip('0').rstrip('.')
+
+
+def get_tank_full_kg(gas_name: str, gauge_type: str, chart_model: str = '13K17VEN', full_level_litres=None, factors_override=None, chart_rows_override=None):
+    """Compute a tank's 100%-full capacity in kg (never exposes litres)."""
+    canonical = normalize_gas_name(gas_name)
+    if canonical not in VALID_GASES:
+        return None
+    full_l = float(full_level_litres) if (full_level_litres is not None and float(full_level_litres) > 0) else None
+    if full_l is None and (gauge_type or GAUGE_PLATE) == GAUGE_PLATE:
+        rows = chart_rows_override if chart_rows_override is not None else get_chart_rows(chart_model or '13K17VEN', canonical)
+        if rows:
+            full_l = float(rows[-1][1])
+    if full_l is None or full_l <= 0:
+        return None
+    if factors_override is not None:
+        kg_per_l = float(factors_override[0])
+    else:
+        kg_per_l, _ = get_gas_factors(canonical)
+    output_mult = GAS_OUTPUT_MULTIPLIERS.get(canonical, 1.0)
+    return round(full_l * kg_per_l * output_mult, 1)
+
+
 def get_gas_factors(gas_name: str):
     """Fetch (kg_per_litre, sm3_per_kg) from cache/DB or defaults."""
     canonical = normalize_gas_name(gas_name)
@@ -389,6 +434,7 @@ def convert_tank_reading(
     warnings = []
     model_used = (chart_model or '').strip() if g_type == GAUGE_PLATE else ''
 
+    chart_rows = None
     if g_type == GAUGE_PLATE:
         reading_val, r_err = parse_positive_decimal(reading_raw, max_decimals=2, max_value=10000.0, field_name='Gauge reading')
         if r_err:
@@ -423,11 +469,20 @@ def convert_tank_reading(
         kg_per_l, sm3_per_kg = get_gas_factors(canonical_gas)
 
     output_mult = GAS_OUTPUT_MULTIPLIERS.get(canonical_gas, 1.0)
+    full_kg = get_tank_full_kg(
+        canonical_gas,
+        g_type,
+        chart_model=model_used or '13K17VEN',
+        full_level_litres=full_level_litres,
+        factors_override=(kg_per_l, sm3_per_kg),
+        chart_rows_override=chart_rows,
+    )
     kg = None
     sm3 = None
     if litres is not None:
         kg = litres * kg_per_l * output_mult
         sm3 = kg * sm3_per_kg
+    pct_full = round((kg / full_kg) * 100.0, 1) if (kg is not None and full_kg and full_kg > 0) else None
 
     return {
         'status': status,
@@ -442,6 +497,8 @@ def convert_tank_reading(
         'kg_raw': kg,
         'sm3': round(sm3, 1) if sm3 is not None else None,
         'sm3_raw': sm3,
+        'full_kg': full_kg,
+        'pct_full': pct_full,
         'chart_model_used': model_used or None,
         'kg_per_litre_used': kg_per_l,
         'sm3_per_kg_used': sm3_per_kg,

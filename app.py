@@ -11588,6 +11588,9 @@ from services.tank_level_service import (
     convert_tank_reading,
     to_public_conversion_payload,
     format_net_change,
+    format_date_display,
+    format_reading_display,
+    get_tank_full_kg,
     get_previous_valid_reading,
     get_previous_valid_summary,
     get_tank_meta,
@@ -11752,6 +11755,12 @@ def api_tanks_active_list():
     for t in tanks:
         cur_r = readings_map.get(t.id)
         prev_r = last_valid_map.get(t.id)
+        full_kg = get_tank_full_kg(
+            t.gas,
+            t.gauge_type,
+            chart_model=t.chart_model or '13K17VEN',
+            full_level_litres=float(t.full_level_litres) if t.full_level_litres is not None else None,
+        )
         if cur_r:
             completed += 1
             cur_dict = cur_r.to_public_dict()
@@ -11761,6 +11770,14 @@ def api_tanks_active_list():
                 prev_r,
                 is_test=bool(cur_r.is_test),
             ))
+            cur_dict['pct_full'] = (
+                round((float(cur_r.kg) / full_kg) * 100.0, 1)
+                if (cur_r.kg is not None and full_kg and full_kg > 0)
+                else None
+            )
+            cur_dict['reading_display'] = format_reading_display(
+                cur_dict['gauge_reading'], cur_dict['gauge_unit'], cur_dict['gauge_type_used']
+            )
         else:
             cur_dict = None
             not_reported.append({'id': t.id, 'name': t.name, 'gas': t.gas})
@@ -11772,10 +11789,12 @@ def api_tanks_active_list():
                 'kg': round(float(prev_r.kg), 1),
                 'reading_date': prev_r.reading_date.strftime('%Y-%m-%d'),
                 'reading_date_short': prev_r.reading_date.strftime('%d %b'),
+                'reading_date_fmt': format_date_display(prev_r.reading_date),
                 'days_ago': days_ago,
             }
 
         t_dict = t.to_dict()
+        t_dict['full_kg'] = full_kg
         t_dict['reported_today'] = cur_r is not None
         t_dict['reading'] = cur_dict
         t_dict['last_valid'] = prev_summary
@@ -12029,10 +12048,249 @@ def api_tank_readings_batch_save():
     })
 
 
+def _query_filtered_reports(from_date_str: str = '', to_date_str: str = '', filter_tank_id: str = '', filter_gas: str = ''):
+    """Shared fresh query builder for both Reports JSON API and Excel export (never returns litres)."""
+    ist_today = get_ist_today()
+    try:
+        from_date = datetime.strptime((from_date_str or '').strip(), '%Y-%m-%d').date() if from_date_str else (ist_today - timedelta(days=30))
+    except ValueError:
+        from_date = ist_today - timedelta(days=30)
+    try:
+        to_date = datetime.strptime((to_date_str or '').strip(), '%Y-%m-%d').date() if to_date_str else ist_today
+    except ValueError:
+        to_date = ist_today
+
+    filter_tank_id = (filter_tank_id or '').strip()
+    filter_gas_norm = normalize_tank_gas(filter_gas) if (filter_gas or '').strip() else ''
+
+    all_tanks = TankLevelTank.query.order_by(TankLevelTank.display_order.asc(), TankLevelTank.id.asc()).all()
+    tanks_by_id = {t.id: t for t in all_tanks}
+    full_kg_by_tank = {
+        t.id: get_tank_full_kg(
+            t.gas,
+            t.gauge_type,
+            chart_model=t.chart_model or '13K17VEN',
+            full_level_litres=float(t.full_level_litres) if t.full_level_litres is not None else None,
+        )
+        for t in all_tanks
+    }
+
+    q = TankLevelReading.query.filter(
+        TankLevelReading.reading_date >= from_date,
+        TankLevelReading.reading_date <= to_date,
+    )
+    if filter_tank_id.isdigit():
+        q = q.filter(TankLevelReading.tank_id == int(filter_tank_id))
+    if filter_gas_norm in TANK_VALID_GASES:
+        gas_match_ids = [t.id for t in all_tanks if t.gas == filter_gas_norm]
+        q = q.filter(TankLevelReading.tank_id.in_(gas_match_ids or [-1]))
+
+    readings_desc = q.order_by(TankLevelReading.reading_date.desc(), TankLevelReading.id.desc()).all()
+    enriched_readings = enrich_readings_with_net_change(readings_desc)
+    for item in enriched_readings:
+        t = tanks_by_id.get(item['tank_id'])
+        full_kg = full_kg_by_tank.get(item['tank_id'])
+        item['tank_name'] = t.name if t else f"Tank #{item['tank_id']}"
+        item['tank_gas'] = t.gas if t else ''
+        item['tank_is_active'] = bool(t.is_active) if t else False
+        item['reading_date_fmt'] = format_date_display(item['reading_date'])
+        item['reading_display'] = format_reading_display(
+            item['gauge_reading'], item['gauge_unit'], item['gauge_type_used']
+        )
+        item['pressure_display'] = (
+            f"{item['pressure_value']:g} {item['pressure_unit']}"
+            if item['pressure_value'] is not None
+            else '—'
+        )
+        item['sort_reading_val'] = (
+            float(item['gauge_reading']) * 1000.0
+            if (item['gauge_type_used'] == TANK_GAUGE_DIRECT or item['gauge_unit'] == 'L x 1000')
+            else float(item['gauge_reading'])
+        )
+        item['pct_full'] = (
+            round((float(item['kg_raw']) / full_kg) * 100.0, 1)
+            if (item.get('kg_raw') is not None and full_kg and full_kg > 0)
+            else None
+        )
+
+    total_decrease_kg = 0.0
+    total_increase_kg = 0.0
+    has_period_changes = False
+    for item in enriched_readings:
+        if item.get('is_test') or item.get('kg_raw') is None:
+            continue
+        chg = item.get('change_kg')
+        if chg is not None:
+            has_period_changes = True
+            if chg < 0:
+                total_decrease_kg += abs(chg)
+            elif chg > 0:
+                total_increase_kg += chg
+
+    # Latest valid (non-test) stock per tank (following tank/gas filters, independent of range)
+    filtered_tanks = all_tanks
+    if filter_tank_id.isdigit():
+        filtered_tanks = [t for t in filtered_tanks if t.id == int(filter_tank_id)]
+    if filter_gas_norm in TANK_VALID_GASES:
+        filtered_tanks = [t for t in filtered_tanks if t.gas == filter_gas_norm]
+
+    latest_by_tank = {}
+    if filtered_tanks:
+        ft_ids = [t.id for t in filtered_tanks]
+        latest_rows = (
+            TankLevelReading.query
+            .filter(
+                TankLevelReading.tank_id.in_(ft_ids),
+                TankLevelReading.is_test.is_(False),
+                TankLevelReading.kg.isnot(None),
+            )
+            .order_by(TankLevelReading.tank_id.asc(), TankLevelReading.reading_date.desc(), TankLevelReading.id.desc())
+            .all()
+        )
+        for lr in latest_rows:
+            if lr.tank_id not in latest_by_tank:
+                latest_by_tank[lr.tank_id] = lr
+
+    per_tank_stock = []
+    for t in filtered_tanks:
+        lr = latest_by_tank.get(t.id)
+        full_kg = full_kg_by_tank.get(t.id)
+        latest_kg = round(float(lr.kg), 1) if (lr and lr.kg is not None) else None
+        pct_full = (
+            round((float(lr.kg) / full_kg) * 100.0, 1)
+            if (lr and lr.kg is not None and full_kg and full_kg > 0)
+            else None
+        )
+        per_tank_stock.append({
+            'tank_id': t.id,
+            'tank_name': t.name,
+            'gas': t.gas,
+            'is_active': bool(t.is_active),
+            'latest_kg': latest_kg,
+            'full_kg': full_kg,
+            'pct_full': pct_full,
+            'last_read_date': lr.reading_date.strftime('%Y-%m-%d') if lr else None,
+            'last_read_date_fmt': format_date_display(lr.reading_date) if lr else None,
+        })
+
+    chart_readings = [
+        {
+            'reading_date': item['reading_date'],
+            'reading_date_fmt': item['reading_date_fmt'],
+            'tank_id': item['tank_id'],
+            'tank_name': item['tank_name'],
+            'tank_gas': item['tank_gas'],
+            'kg': item['kg'],
+        }
+        for item in reversed(enriched_readings)
+        if not item.get('is_test') and item.get('kg_raw') is not None
+    ]
+
+    return {
+        'from_date_str': from_date.strftime('%Y-%m-%d'),
+        'to_date_str': to_date.strftime('%Y-%m-%d'),
+        'from_date_fmt': format_date_display(from_date),
+        'to_date_fmt': format_date_display(to_date),
+        'filter_tank_id': filter_tank_id,
+        'filter_gas': filter_gas_norm if filter_gas_norm in TANK_VALID_GASES else '',
+        'tanks_options': [
+            {'id': t.id, 'name': t.name, 'gas': t.gas, 'is_active': bool(t.is_active)}
+            for t in all_tanks
+        ],
+        'has_tanks': len(all_tanks) > 0,
+        'per_tank_stock': per_tank_stock,
+        'has_period_changes': has_period_changes,
+        'kpi_decrease_kg': round(total_decrease_kg, 1),
+        'kpi_increase_kg': round(total_increase_kg, 1),
+        'readings': enriched_readings,
+        'chart_readings': chart_readings,
+    }
+
+
+def _setup_action_response(message: str, category: str = 'success', ok: bool = True, status_code: int = 200):
+    """Return JSON for SPA Setup requests, or flash + redirect for standard HTML form posts."""
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+        return jsonify({'success': ok, 'message': message, 'category': category}), status_code
+    flash(message, category)
+    return redirect('/admin/tanks?tab=setup')
+
+
+@app.route('/api/admin/tanks/reports', methods=['GET'])
+@admin_required
+def api_admin_tanks_reports():
+    """Fresh Reports JSON endpoint (lazy-loaded and refetched on Reports tab open; omits litres)."""
+    if not tank_tables_installed():
+        return _tank_missing_response(is_api=True)
+    payload = _query_filtered_reports(
+        from_date_str=request.args.get('from_date') or '',
+        to_date_str=request.args.get('to_date') or '',
+        filter_tank_id=request.args.get('tank_id') or '',
+        filter_gas=request.args.get('gas') or '',
+    )
+    payload['success'] = True
+    return jsonify(payload)
+
+
+@app.route('/api/admin/tanks/setup_data', methods=['GET'])
+@admin_required
+def api_admin_tanks_setup_data():
+    """Lazy-loaded Setup data (tanks, factors, chart models) for the Setup tab."""
+    if not tank_tables_installed():
+        return _tank_missing_response(is_api=True)
+    all_tanks = TankLevelTank.query.order_by(TankLevelTank.display_order.asc(), TankLevelTank.id.asc()).all()
+    try:
+        counts_by_tank = dict(
+            db.session.query(TankLevelReading.tank_id, sa.func.count(TankLevelReading.id))
+            .group_by(TankLevelReading.tank_id)
+            .all()
+        )
+    except Exception:
+        counts_by_tank = {}
+
+    tanks_setup = [
+        {
+            **t.to_dict(),
+            'full_level_litres': float(t.full_level_litres) if t.full_level_litres is not None else None,
+            'readings_count': counts_by_tank.get(t.id, 0),
+            'locked': counts_by_tank.get(t.id, 0) > 0,
+            'gauge_label': TANK_GAUGE_LABELS.get(t.gauge_type, t.gauge_type),
+        }
+        for t in all_tanks
+    ]
+    factors_rows = TankLevelFactor.query.order_by(TankLevelFactor.gas.asc()).all()
+    if factors_rows:
+        factors_out = [f.to_dict() for f in factors_rows]
+    else:
+        factors_out = [
+            {'gas': g, 'kg_per_litre': v['kg_per_litre'], 'sm3_per_kg': v['sm3_per_kg']}
+            for g, v in TANK_DEFAULT_FACTORS.items()
+        ]
+    models_list = TankLevelModel.query.order_by(TankLevelModel.id.asc()).all()
+    try:
+        chart_counts = dict(
+            db.session.query(TankLevelChartRow.model_id, sa.func.count(TankLevelChartRow.id))
+            .group_by(TankLevelChartRow.model_id)
+            .all()
+        )
+    except Exception:
+        chart_counts = {}
+    models_out = [
+        {**m.to_dict(), 'row_count': chart_counts.get(m.id, 0)}
+        for m in models_list
+    ]
+    return jsonify({
+        'success': True,
+        'tanks_setup': tanks_setup,
+        'factors_rows': factors_out,
+        'models_info': models_out,
+        'gauge_labels': TANK_GAUGE_LABELS,
+    })
+
+
 @app.route('/admin/tanks', methods=['GET'])
 @admin_required
 def admin_tanks_hub():
-    """Admin hub for Tank Daily Entry, Reports, and Setup (leaves /admin/tanks/update untouched)."""
+    """Single-page Admin hub for Daily Entry (default), Reports, and Setup (BulkTank untouched)."""
     if not tank_tables_installed():
         return _tank_missing_response(is_api=False)
 
@@ -12048,98 +12306,6 @@ def admin_tanks_hub():
     filter_gas = (request.args.get('gas') or '').strip()
 
     try:
-        from_date = datetime.strptime(from_date_str, '%Y-%m-%d').date()
-    except ValueError:
-        from_date = ist_today - timedelta(days=30)
-    try:
-        to_date = datetime.strptime(to_date_str, '%Y-%m-%d').date()
-    except ValueError:
-        to_date = ist_today
-
-    all_tanks = TankLevelTank.query.order_by(TankLevelTank.display_order.asc(), TankLevelTank.id.asc()).all()
-    tanks_by_id = {t.id: t for t in all_tanks}
-
-    # Include inactive tanks in reports
-    q = TankLevelReading.query.filter(
-        TankLevelReading.reading_date >= from_date,
-        TankLevelReading.reading_date <= to_date,
-    )
-    if filter_tank_id.isdigit():
-        q = q.filter(TankLevelReading.tank_id == int(filter_tank_id))
-    elif filter_gas and normalize_tank_gas(filter_gas) in TANK_VALID_GASES:
-        gas_match_ids = [t.id for t in all_tanks if t.gas == normalize_tank_gas(filter_gas)]
-        q = q.filter(TankLevelReading.tank_id.in_(gas_match_ids or [-1]))
-
-    readings_desc = q.order_by(TankLevelReading.reading_date.desc(), TankLevelReading.id.desc()).all()
-    enriched_readings = enrich_readings_with_net_change(readings_desc)
-    for item in enriched_readings:
-        t = tanks_by_id.get(item['tank_id'])
-        item['tank_name'] = t.name if t else f"Tank #{item['tank_id']}"
-        item['tank_gas'] = t.gas if t else ''
-        item['tank_is_active'] = bool(t.is_active) if t else False
-
-    # KPIs exclude test readings and readings without kg
-    total_decrease_kg = 0.0
-    total_increase_kg = 0.0
-    latest_valid_by_tank = {}
-    for item in enriched_readings:
-        if item.get('is_test') or item.get('kg_raw') is None:
-            continue
-        chg = item.get('change_kg')
-        if chg is not None:
-            if chg < 0:
-                total_decrease_kg += abs(chg)
-            elif chg > 0:
-                total_increase_kg += chg
-        if item['tank_id'] not in latest_valid_by_tank:
-            latest_valid_by_tank[item['tank_id']] = item
-
-    current_total_kg = sum(float(v['kg_raw']) for v in latest_valid_by_tank.values())
-    chart_readings = [
-        item for item in reversed(enriched_readings)
-        if not item.get('is_test') and item.get('kg_raw') is not None
-    ]
-
-    # Setup data
-    try:
-        counts_by_tank = dict(
-            db.session.query(TankLevelReading.tank_id, sa.func.count(TankLevelReading.id))
-            .group_by(TankLevelReading.tank_id)
-            .all()
-        )
-    except Exception:
-        counts_by_tank = {}
-
-    tanks_setup = [
-        {
-            'tank': t,
-            'tank_json': {
-                **t.to_dict(),
-                'full_level_litres': float(t.full_level_litres) if t.full_level_litres is not None else None,
-            },
-            'readings_count': counts_by_tank.get(t.id, 0),
-            'locked': counts_by_tank.get(t.id, 0) > 0,
-        }
-        for t in all_tanks
-    ]
-    factors_rows = TankLevelFactor.query.order_by(TankLevelFactor.gas.asc()).all()
-    if not factors_rows:
-        factors_rows = [
-            type('FShim', (), {'gas': g, 'kg_per_litre': v['kg_per_litre'], 'sm3_per_kg': v['sm3_per_kg']})()
-            for g, v in TANK_DEFAULT_FACTORS.items()
-        ]
-    models_list = TankLevelModel.query.order_by(TankLevelModel.id.asc()).all()
-    try:
-        chart_counts = dict(
-            db.session.query(TankLevelChartRow.model_id, sa.func.count(TankLevelChartRow.id))
-            .group_by(TankLevelChartRow.model_id)
-            .all()
-        )
-    except Exception:
-        chart_counts = {}
-    models_info = [{'model': m, 'row_count': chart_counts.get(m.id, 0)} for m in models_list]
-
-    try:
         return render_template(
             'tanks_admin.html',
             user=session.get('user'),
@@ -12147,28 +12313,16 @@ def admin_tanks_hub():
             today_str=ist_today.strftime('%Y-%m-%d'),
             yesterday_str=yesterday.strftime('%Y-%m-%d'),
             embedded_in_admin=True,
-            from_date_str=from_date.strftime('%Y-%m-%d'),
-            to_date_str=to_date.strftime('%Y-%m-%d'),
+            from_date_str=from_date_str,
+            to_date_str=to_date_str,
             filter_tank_id=filter_tank_id,
             filter_gas=filter_gas,
-            all_tanks=all_tanks,
-            tanks_by_id=tanks_by_id,
-            readings=enriched_readings,
-            chart_readings=chart_readings,
-            kpi_current_kg=round(current_total_kg, 1),
-            kpi_decrease_kg=round(total_decrease_kg, 1),
-            kpi_increase_kg=round(total_increase_kg, 1),
-            tanks_setup=tanks_setup,
-            factors_rows=factors_rows,
-            models_info=models_info,
             gauge_labels=TANK_GAUGE_LABELS,
         )
     except Exception:
         return render_template_string(
-            "<h2>Admin Tanks ({{ tab }})</h2><p>{{ r_count }} reading(s), {{ t_count }} tank(s).</p>",
+            "<h2>Admin Tanks ({{ tab }})</h2>",
             tab=active_tab,
-            r_count=len(enriched_readings),
-            t_count=len(all_tanks),
         )
 
 
@@ -12207,19 +12361,15 @@ def admin_tank_level_tank_create():
     display_order_raw = request.form.get('display_order', '0')
 
     if not name:
-        flash("Tank name is required.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Tank name is required.", "danger", ok=False, status_code=400)
     if gas not in TANK_VALID_GASES:
-        flash("Gas must be Oxygen, Nitrogen, or Argon.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Gas must be Oxygen, Nitrogen, or Argon.", "danger", ok=False, status_code=400)
     if gauge_type not in TANK_VALID_GAUGE_TYPES:
-        flash("Invalid gauge type.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Invalid gauge type.", "danger", ok=False, status_code=400)
 
     existing = TankLevelTank.query.filter(sa.func.lower(TankLevelTank.name) == name.lower()).first()
     if existing:
-        flash(f"A tank named '{name}' already exists.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response(f"A tank named '{name}' already exists.", "danger", ok=False, status_code=400)
 
     full_level = None
     if gauge_type == TANK_GAUGE_DIRECT:
@@ -12228,8 +12378,7 @@ def admin_tank_level_tank_create():
             if full_level <= 0:
                 raise ValueError()
         except Exception:
-            flash("Full level litres (> 0) is required for Direct litres tanks.", "danger")
-            return redirect('/admin/tanks?tab=setup')
+            return _setup_action_response("Full level litres (> 0) is required for Direct litres tanks.", "danger", ok=False, status_code=400)
         chart_model = None
     else:
         chart_model = chart_model or '13K17VEN'
@@ -12239,8 +12388,7 @@ def admin_tank_level_tank_create():
                 if full_level <= 0:
                     raise ValueError()
             except Exception:
-                flash("Full level must be a positive number.", "danger")
-                return redirect('/admin/tanks?tab=setup')
+                return _setup_action_response("Full level must be a positive number.", "danger", ok=False, status_code=400)
 
     try:
         disp_order = int(display_order_raw or 0)
@@ -12261,8 +12409,7 @@ def admin_tank_level_tank_create():
     db.session.add(t)
     db.session.commit()
     clear_tank_level_cache('tanks')
-    flash(f"Tank '{name}' created.", "success")
-    return redirect('/admin/tanks?tab=setup')
+    return _setup_action_response(f"Tank '{name}' created.", "success")
 
 
 @app.route('/admin/tank_levels/tanks/edit', methods=['POST'])
@@ -12274,8 +12421,7 @@ def admin_tank_level_tank_edit():
     tank_id = request.form.get('tank_id')
     tank = TankLevelTank.query.get(tank_id) if (tank_id and str(tank_id).isdigit()) else None
     if not tank:
-        flash("Tank not found.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Tank not found.", "danger", ok=False, status_code=404)
 
     name = (request.form.get('name') or '').strip()
     gas = normalize_tank_gas(request.form.get('gas') or tank.gas)
@@ -12288,19 +12434,17 @@ def admin_tank_level_tank_edit():
     is_active = request.form.get('is_active') in ('1', 'true', 'True', 'on')
 
     if not name:
-        flash("Tank name cannot be blank.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Tank name cannot be blank.", "danger", ok=False, status_code=400)
 
     dup = TankLevelTank.query.filter(
         sa.func.lower(TankLevelTank.name) == name.lower(),
         TankLevelTank.id != tank.id,
     ).first()
     if dup:
-        flash(f"Another tank named '{name}' already exists.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response(f"Another tank named '{name}' already exists.", "danger", ok=False, status_code=400)
 
     readings_count = TankLevelReading.query.filter_by(tank_id=tank.id).count()
-    # Gas and chart_model lock once the tank has readings
+    locked_warn = False
     if readings_count == 0:
         if gas in TANK_VALID_GASES:
             tank.gas = gas
@@ -12310,9 +12454,8 @@ def admin_tank_level_tank_edit():
             tank.chart_model = chart_model
     else:
         if gas != tank.gas or (chart_model and chart_model != (tank.chart_model or '')):
-            flash("Gas and chart model are locked because this tank already has readings.", "warning")
+            locked_warn = True
 
-    # Gauge type can be changed (affects new readings only)
     if gauge_type in TANK_VALID_GAUGE_TYPES:
         tank.gauge_type = gauge_type
     if full_level_raw:
@@ -12322,11 +12465,9 @@ def admin_tank_level_tank_edit():
                 raise ValueError()
             tank.full_level_litres = fl
         except ValueError:
-            flash("Full level must be a positive number.", "danger")
-            return redirect('/admin/tanks?tab=setup')
+            return _setup_action_response("Full level must be a positive number.", "danger", ok=False, status_code=400)
     elif tank.gauge_type == TANK_GAUGE_DIRECT and tank.full_level_litres is None:
-        flash("Full level (> 0) is required for Direct litres tanks.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Full level (> 0) is required for Direct litres tanks.", "danger", ok=False, status_code=400)
 
     try:
         tank.display_order = int(display_order_raw or 0)
@@ -12339,8 +12480,11 @@ def admin_tank_level_tank_edit():
     tank.updated_at = datetime.utcnow()
     db.session.commit()
     clear_tank_level_cache('tanks')
-    flash(f"Tank '{tank.name}' updated.", "success")
-    return redirect('/admin/tanks?tab=setup')
+    msg = (
+        f"Tank '{tank.name}' updated. Gas and chart model are locked because this tank already has readings."
+        if locked_warn else f"Tank '{tank.name}' updated."
+    )
+    return _setup_action_response(msg, "warning" if locked_warn else "success")
 
 
 @app.route('/admin/tank_levels/tanks/toggle_status', methods=['POST'])
@@ -12350,13 +12494,13 @@ def admin_tank_level_tank_toggle():
         return _tank_missing_response(is_api=True)
     tank_id = request.form.get('tank_id')
     tank = TankLevelTank.query.get(tank_id) if (tank_id and str(tank_id).isdigit()) else None
-    if tank:
-        tank.is_active = not bool(tank.is_active)
-        tank.updated_at = datetime.utcnow()
-        db.session.commit()
-        clear_tank_level_cache('tanks')
-        flash(f"Tank '{tank.name}' {'activated' if tank.is_active else 'deactivated'}.", "info")
-    return redirect('/admin/tanks?tab=setup')
+    if not tank:
+        return _setup_action_response("Tank not found.", "danger", ok=False, status_code=404)
+    tank.is_active = not bool(tank.is_active)
+    tank.updated_at = datetime.utcnow()
+    db.session.commit()
+    clear_tank_level_cache('tanks')
+    return _setup_action_response(f"Tank '{tank.name}' {'activated' if tank.is_active else 'deactivated'}.", "info")
 
 
 @app.route('/admin/tank_levels/tanks/delete', methods=['POST'])
@@ -12367,17 +12511,14 @@ def admin_tank_level_tank_delete():
     tank_id = request.form.get('tank_id')
     tank = TankLevelTank.query.get(tank_id) if (tank_id and str(tank_id).isdigit()) else None
     if not tank:
-        flash("Tank not found.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Tank not found.", "danger", ok=False, status_code=404)
     cnt = TankLevelReading.query.filter_by(tank_id=tank.id).count()
     if cnt > 0:
-        flash(f"Cannot delete '{tank.name}' because it has {cnt} reading(s). Deactivate it instead.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response(f"Cannot delete '{tank.name}' because it has {cnt} reading(s). Deactivate it instead.", "danger", ok=False, status_code=400)
     db.session.delete(tank)
     db.session.commit()
     clear_tank_level_cache('tanks')
-    flash(f"Tank '{tank.name}' deleted.", "success")
-    return redirect('/admin/tanks?tab=setup')
+    return _setup_action_response(f"Tank '{tank.name}' deleted.", "success")
 
 
 @app.route('/admin/tank_levels/factors/update', methods=['POST'])
@@ -12387,16 +12528,14 @@ def admin_tank_level_factors_update():
         return _tank_missing_response(is_api=True)
     gas = normalize_tank_gas(request.form.get('gas') or '')
     if gas not in TANK_VALID_GASES:
-        flash("Gas must be Oxygen, Nitrogen, or Argon.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Gas must be Oxygen, Nitrogen, or Argon.", "danger", ok=False, status_code=400)
     try:
         kg_val = float(request.form.get('kg_per_litre'))
         sm3_val = float(request.form.get('sm3_per_kg'))
         if kg_val <= 0 or sm3_val <= 0:
             raise ValueError()
     except Exception:
-        flash("Conversion factors must be positive numbers.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Conversion factors must be positive numbers.", "danger", ok=False, status_code=400)
 
     row = TankLevelFactor.query.filter(sa.func.lower(TankLevelFactor.gas) == gas.lower()).first()
     if row:
@@ -12407,8 +12546,7 @@ def admin_tank_level_factors_update():
         db.session.add(TankLevelFactor(gas=gas, kg_per_litre=kg_val, sm3_per_kg=sm3_val))
     db.session.commit()
     clear_tank_level_cache('factors')
-    flash(f"Updated factors for {gas}.", "success")
-    return redirect('/admin/tanks?tab=setup')
+    return _setup_action_response(f"Updated factors for {gas}.", "success")
 
 
 @app.route('/admin/tank_levels/charts/preview', methods=['POST'])
@@ -12446,28 +12584,24 @@ def admin_tank_level_charts_upload():
     csv_text = (request.form.get('csv_text') or '').strip()
 
     if not model_name or not csv_text:
-        flash("Model name and CSV rows are required.", "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response("Model name and CSV rows are required.", "danger", ok=False, status_code=400)
 
     by_gas, err = parse_chart_csv(csv_text)
     if err:
-        flash(err, "danger")
-        return redirect('/admin/tanks?tab=setup')
+        return _setup_action_response(err, "danger", ok=False, status_code=400)
 
     resolved = {}
     for g, pts in by_gas.items():
         gas_name = g or gas_default
         if gas_name not in TANK_VALID_GASES:
-            flash("Specify a valid gas (Oxygen, Nitrogen, or Argon) for mmwc,litres CSV rows.", "danger")
-            return redirect('/admin/tanks?tab=setup')
+            return _setup_action_response("Specify a valid gas (Oxygen, Nitrogen, or Argon) for mmwc,litres CSV rows.", "danger", ok=False, status_code=400)
         resolved[gas_name] = pts
 
     existing_model = TankLevelModel.query.filter(sa.func.upper(TankLevelModel.model_name) == model_name).first()
     if existing_model:
         used_readings = TankLevelReading.query.filter_by(chart_model_used=existing_model.model_name).count()
         if used_readings > 0:
-            flash(f"Model '{model_name}' already has recorded readings; create a new model name instead.", "danger")
-            return redirect('/admin/tanks?tab=setup')
+            return _setup_action_response(f"Model '{model_name}' already has recorded readings; create a new model name instead.", "danger", ok=False, status_code=400)
         model_obj = existing_model
         if description:
             model_obj.description = description
@@ -12483,8 +12617,7 @@ def admin_tank_level_charts_upload():
             db.session.add(TankLevelChartRow(model_id=model_obj.id, gas=g_name, mmwc=m_val, litres=l_val))
     db.session.commit()
     clear_tank_level_cache('charts')
-    flash(f"Saved chart model '{model_name}' ({sum(len(v) for v in resolved.values())} rows).", "success")
-    return redirect('/admin/tanks?tab=setup')
+    return _setup_action_response(f"Saved chart model '{model_name}' ({sum(len(v) for v in resolved.values())} rows).", "success")
 
 
 @app.route('/admin/tanks/reading/<int:reading_id>/toggle-test', methods=['POST'])
@@ -12508,7 +12641,7 @@ def admin_tank_reading_toggle_test(reading_id):
 @app.route('/admin/tanks/export', methods=['GET'])
 @admin_required
 def admin_tanks_export_excel():
-    """Excel export of tank readings. Intentionally omits litres."""
+    """Excel export of tank readings matching on-screen filters (From, To, Tank, Gas). Intentionally omits litres column."""
     if not tank_tables_installed():
         return _tank_missing_response(is_api=False)
 
@@ -12518,37 +12651,22 @@ def admin_tanks_export_excel():
     from flask import send_file
 
     ist_today = get_ist_today()
-    from_date_str = (request.args.get('from_date') or '').strip()
-    to_date_str = (request.args.get('to_date') or '').strip()
-    filter_tank_id = (request.args.get('tank_id') or '').strip()
-
-    q = TankLevelReading.query
-    if from_date_str:
-        try:
-            q = q.filter(TankLevelReading.reading_date >= datetime.strptime(from_date_str, '%Y-%m-%d').date())
-        except ValueError:
-            pass
-    if to_date_str:
-        try:
-            q = q.filter(TankLevelReading.reading_date <= datetime.strptime(to_date_str, '%Y-%m-%d').date())
-        except ValueError:
-            pass
-    if filter_tank_id.isdigit():
-        q = q.filter(TankLevelReading.tank_id == int(filter_tank_id))
-
-    readings_desc = q.order_by(TankLevelReading.reading_date.desc(), TankLevelReading.id.desc()).all()
-    enriched = enrich_readings_with_net_change(readings_desc)
-    tanks_by_id = {t.id: t for t in TankLevelTank.query.all()}
+    report_data = _query_filtered_reports(
+        from_date_str=request.args.get('from_date') or '1900-01-01',
+        to_date_str=request.args.get('to_date') or ist_today.strftime('%Y-%m-%d'),
+        filter_tank_id=request.args.get('tank_id') or '',
+        filter_gas=request.args.get('gas') or '',
+    )
+    enriched = report_data['readings']
 
     wb = Workbook()
     ws = wb.active
     ws.title = "Tank Readings"
 
     headers = [
-        "Date", "Tank", "Gas", "Gauge Reading", "Unit",
-        "Pressure", "Pressure Unit", "Quantity (kg)", "Quantity (SM3)",
-        "Net Change (kg)", "Days Since Prev", "Status", "Test Flag",
-        "Recorded By", "Notes"
+        "Date", "Tank", "Gas", "Reading", "Pressure",
+        "Quantity (kg)", "Quantity (SM3)", "Net Change (kg)",
+        "Days Since Prev", "Status", "Test Flag", "Recorded By", "Notes"
     ]
     ws.append(headers)
     header_fill = PatternFill(start_color="0F6E56", end_color="0F6E56", fill_type="solid")
@@ -12560,15 +12678,12 @@ def admin_tanks_export_excel():
         c.alignment = Alignment(horizontal="center", vertical="center")
 
     for r in enriched:
-        t = tanks_by_id.get(r['tank_id'])
         ws.append([
-            r['reading_date'],
-            t.name if t else f"Tank #{r['tank_id']}",
-            t.gas if t else '',
-            r['gauge_reading'],
-            r['gauge_unit'],
-            r['pressure_value'] if r['pressure_value'] is not None else '',
-            r['pressure_unit'] if r['pressure_value'] is not None else '',
+            r['reading_date_fmt'],
+            r['tank_name'],
+            r['tank_gas'],
+            r['reading_display'],
+            r['pressure_display'] if r['pressure_value'] is not None else '',
             r['kg'] if r['kg'] is not None else '',
             r['sm3'] if r['sm3'] is not None else '',
             r['change_kg'] if r['change_kg'] is not None else '',

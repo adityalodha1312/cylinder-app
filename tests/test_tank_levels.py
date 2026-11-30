@@ -55,7 +55,7 @@ def tank_client():
     db.init_app(tapp)
 
     for rule in main_app_mod.app.url_map.iter_rules():
-        if any(p in rule.rule for p in ('/tanks', '/api/tanks', '/admin/tanks', '/admin/tank_levels')):
+        if any(p in rule.rule for p in ('/tanks', '/api/tanks', '/admin/tanks', '/admin/tank_levels', '/api/admin/tanks')):
             if rule.rule == '/admin/tanks/update':
                 continue
             vf = main_app_mod.app.view_functions[rule.endpoint]
@@ -265,17 +265,55 @@ def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
     assert 'Daily Entry' in html_def
     assert 'Reports' in html_def
     assert 'Setup' in html_def
-    assert 'href="/admin/tanks?tab=entry" class="tk-tab active"' in html_def
+    assert 'id="tk-tab-btn-entry" class="tk-tab active"' in html_def
+    assert 'id="tk-panel-entry"' in html_def
+    assert 'id="tk-panel-report"' in html_def
+    assert 'id="tk-panel-setup"' in html_def
     assert 'id="te-pc-tbody"' in html_def
     assert 'No tanks set up yet' in html_def
+    assert 'history.pushState' in html_def
 
     r_rep = tank_client.get('/admin/tanks?tab=report')
     assert r_rep.status_code == 200
-    assert 'href="/admin/tanks?tab=report" class="tk-tab active"' in r_rep.get_data(as_text=True)
+    assert 'id="tk-tab-btn-report" class="tk-tab active"' in r_rep.get_data(as_text=True)
 
     r_set = tank_client.get('/admin/tanks?tab=setup')
     assert r_set.status_code == 200
-    assert 'href="/admin/tanks?tab=setup" class="tk-tab active"' in r_set.get_data(as_text=True)
+    assert 'id="tk-tab-btn-setup" class="tk-tab active"' in r_set.get_data(as_text=True)
+
+    # Reports JSON API + Excel gas filter
+    tank_client.post('/admin/tank_levels/tanks/create', data={
+        'name': 'Rep-O2', 'gas': 'Oxygen', 'gauge_type': GAUGE_DIRECT,
+        'full_level_litres': '10000', 'default_pressure_unit': 'kg/cm2'
+    })
+    tank_client.post('/admin/tank_levels/tanks/create', data={
+        'name': 'Rep-N2', 'gas': 'Nitrogen', 'gauge_type': GAUGE_PLATE,
+        'chart_model': '13K17VEN', 'default_pressure_unit': 'kg/cm2'
+    })
+    t_o2 = TankLevelTank.query.filter_by(name='Rep-O2').first()
+    t_n2 = TankLevelTank.query.filter_by(name='Rep-N2').first()
+    tank_client.post('/api/tanks/reading/save', json={'tank_id': t_o2.id, 'reading_date': '2026-11-28', 'reading': 3})
+    tank_client.post('/api/tanks/reading/save', json={'tank_id': t_n2.id, 'reading_date': '2026-11-28', 'reading': 800})
+
+    rep_all = tank_client.get('/api/admin/tanks/reports?from_date=2026-11-01&to_date=2026-11-30')
+    assert rep_all.status_code == 200
+    rj = rep_all.get_json()
+    assert not (_collect_keys(rj) & {'litres', '_litres', 'full_level_litres'})
+    assert rj['has_period_changes'] is False
+    o2_row = [x for x in rj['readings'] if x['tank_name'] == 'Rep-O2'][0]
+    assert o2_row['reading_display'] == '3,000 L'
+    assert o2_row['reading_date_fmt'] == '28 Nov 2026'
+
+    rep_oxy = tank_client.get('/api/admin/tanks/reports?from_date=2026-11-01&to_date=2026-11-30&gas=Oxygen')
+    assert all(x['tank_gas'] == 'Oxygen' for x in rep_oxy.get_json()['readings'])
+
+    exp_oxy = tank_client.get('/admin/tanks/export?from_date=2026-11-01&to_date=2026-11-30&gas=Oxygen')
+    wb_oxy = load_workbook(BytesIO(exp_oxy.data))
+    rows_oxy = list(wb_oxy.active.iter_rows(min_row=2, values_only=True))
+    assert len(rows_oxy) == 1 and rows_oxy[0][1] == 'Rep-O2' and rows_oxy[0][3] == '3,000 L'
+
+    setup_res = tank_client.get('/api/admin/tanks/setup_data')
+    assert setup_res.status_code == 200 and len(setup_res.get_json()['tanks_setup']) == 2
 
     r_alias = tank_client.get('/admin/tanks/daily')
     assert r_alias.status_code == 302
