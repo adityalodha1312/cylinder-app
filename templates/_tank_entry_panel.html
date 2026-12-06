@@ -651,6 +651,7 @@
     if (!r) return null;
     return {
       status: r.status,
+      litres: r.litres,
       kg: r.kg,
       sm3: r.sm3,
       full_kg: t.full_kg,
@@ -924,12 +925,13 @@
 
   function renderMobileLiveHtml(t, st) {
     const c = st.calc;
-    if (!c) return '<span style="color:var(--gray-text);">Enter reading for live kg &amp; SM&sup3;</span>';
+    if (!c) return '<span style="color:var(--gray-text);">Enter reading for live L, kg &amp; SM&sup3;</span>';
     if (c.status === 'error') {
       return `<div class="te-warn err">${esc(c.error || 'Invalid reading')}</div>`;
     }
     const gColor = TE_GAS_COLORS[t.gas] || '#0F6E56';
     const kgTxt = c.kg != null ? `${fmtNum(c.kg, 1)} kg` : '--';
+    const lTxt = c.litres != null ? `${fmtNum(c.litres, 1)} L` : '-- L';
     const sm3Txt = c.sm3 != null ? `${fmtNum(c.sm3, 1)} SM&sup3;` : '--';
     const pctNum = c.pct_full != null ? Math.round(c.pct_full) : null;
     const barW = pctNum != null ? Math.max(0, Math.min(100, pctNum)) : 0;
@@ -950,7 +952,7 @@
       <div class="te-live-metrics">
         <div>
           <div class="te-res-big">${kgTxt}</div>
-          <div class="te-res-sub">${sm3Txt}</div>
+          <div class="te-res-sub">${lTxt} &middot; ${sm3Txt}</div>
         </div>
         ${pctNum != null ? `<div style="text-align:right; font-weight:700; color:${pctNum > 100 ? '#b91c1c' : gColor};">${pctNum}% full</div>` : ''}
       </div>
@@ -988,6 +990,7 @@
         const pctNum = r.pct_full != null ? Math.round(r.pct_full) : null;
         const pctColor = pctNum != null && pctNum > 100 ? '#b91c1c' : gColor;
         const kgTxt = r.kg != null ? `${fmtNum(r.kg, 1)} kg` : esc(r.status || 'Saved');
+        const lTxt = r.litres != null ? `${fmtNum(r.litres, 0)} L` : '';
         const savedTime = fmtSavedTime(r.reading_time);
         return `
           <div class="te-card is-saved is-collapsed" data-tank-card="${t.id}">
@@ -1002,7 +1005,7 @@
               <div class="te-col-right">
                 <div class="te-col-val">
                   <span class="te-col-kg">${kgTxt}</span>
-                  ${pctNum != null ? `<span class="te-col-pct" style="color:${pctColor};">${pctNum}% full</span>` : ''}
+                  <span class="te-col-pct" style="color:${pctColor};">${lTxt ? `<span style="color:var(--gray-text);font-weight:600;">${lTxt} &middot; </span>` : ''}${pctNum != null ? `${pctNum}% full` : ''}</span>
                 </div>
                 <span class="te-col-check" title="Saved" aria-label="Saved">&#10003;</span>
                 <button type="button" class="te-edit-btn" onclick="startEditTank(${t.id}, 'mob')">Edit</button>
@@ -1110,11 +1113,12 @@
 
   function renderPcResultCell(c) {
     if (!c || c.status === 'error' || c.kg == null) {
-      return '<div class="te-res-big">--</div><div class="te-res-sub">-- SM&sup3;</div>';
+      return '<div class="te-res-big">--</div><div class="te-res-sub">-- L &middot; -- SM&sup3;</div>';
     }
+    const lPart = c.litres != null ? `${fmtNum(c.litres, 1)} L &middot; ` : '';
     return `
       <div class="te-res-big">${fmtNum(c.kg, 1)} kg</div>
-      <div class="te-res-sub">${fmtNum(c.sm3, 1)} SM&sup3;</div>
+      <div class="te-res-sub">${lPart}${fmtNum(c.sm3, 1)} SM&sup3;</div>
     `;
   }
 
@@ -1245,9 +1249,9 @@
       if (kp.field === 'reading' && t.gauge_type === 'direct_litres' && st.reading.trim() && !isNaN(Number(st.reading)) && Number(st.reading) > 0) {
         echoEl.style.display = 'inline-block';
         echoEl.textContent = `= ${fmtNum(Number(st.reading) * 1000, 0)} L`;
-      } else if (kp.field === 'reading' && st.calc && st.calc.kg != null) {
+      } else if (kp.field === 'reading' && st.calc && st.calc.litres != null && st.calc.kg != null) {
         echoEl.style.display = 'inline-block';
-        echoEl.textContent = `${fmtNum(st.calc.kg, 1)} kg`;
+        echoEl.textContent = `${fmtNum(st.calc.litres, 1)} L · ${fmtNum(st.calc.kg, 1)} kg`;
       } else {
         echoEl.style.display = 'none';
       }
@@ -1593,9 +1597,10 @@
           if (r.success && r.reading) {
             const rr = r.reading;
             const kg = rr.kg != null ? fmtNum(rr.kg, 1) + ' kg' : 'Below chart';
+            const lit = rr.litres != null ? fmtNum(rr.litres, 1) + ' L' : '—';
             const sm3 = rr.sm3 != null ? fmtNum(rr.sm3, 1) + ' SM&sup3;' : '—';
             const chg = rr.change_kg != null ? `${rr.change_kg > 0 ? '+' : ''}${fmtNum(rr.change_kg, 1)} kg (${rr.change_label})` : (rr.change_label || '');
-            return `<div class="te-summary-item"><strong>${esc(r.tank_name)}</strong><span>${kg} &middot; ${sm3}${chg ? ' &middot; ' + esc(chg) : ''}</span></div>`;
+            return `<div class="te-summary-item"><strong>${esc(r.tank_name)}</strong><span>${kg} &middot; ${lit} &middot; ${sm3}${chg ? ' &middot; ' + esc(chg) : ''}</span></div>`;
           }
           if (r.requires_update_confirmation) {
             return `<div class="te-summary-item" style="color:#92400e;"><strong>${esc(r.tank_name)}</strong><span>Already saved for ${fmtDayMonth(dateStr)} — <button type="button" class="te-update-btn" onclick="armAndRetry(${r.tank_id})">Update it</button></span></div>`;

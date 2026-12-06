@@ -479,7 +479,9 @@ def convert_tank_reading(
     )
     kg = None
     sm3 = None
+    out_litres = None
     if litres is not None:
+        out_litres = litres * output_mult
         kg = litres * kg_per_l * output_mult
         sm3 = kg * sm3_per_kg
     pct_full = round((kg / full_kg) * 100.0, 1) if (kg is not None and full_kg and full_kg > 0) else None
@@ -493,6 +495,8 @@ def convert_tank_reading(
         'pressure_value': p_val,
         'pressure_unit': p_unit,
         '_litres': litres,
+        'litres': round(out_litres, 1) if out_litres is not None else None,
+        'litres_raw': out_litres,
         'kg': round(kg, 1) if kg is not None else None,
         'kg_raw': kg,
         'sm3': round(sm3, 1) if sm3 is not None else None,
@@ -508,8 +512,8 @@ def convert_tank_reading(
 
 
 def to_public_conversion_payload(calc: dict) -> dict:
-    """Strip internal `_litres` key before returning JSON to any API consumer."""
-    return {k: v for k, v in calc.items() if k != '_litres'}
+    """Strip internal `_litres` / `litres_raw` keys before returning JSON to any API consumer."""
+    return {k: v for k, v in calc.items() if k not in ('_litres', 'litres_raw')}
 
 
 def format_net_change(current_kg, current_date: date, prev_reading, is_test: bool = False):

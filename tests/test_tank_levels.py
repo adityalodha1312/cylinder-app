@@ -241,16 +241,18 @@ def test_daily_unique_batch_partial_test_flag_roles_and_no_litres(tank_client):
     bd = r_batch.get_json()
     assert bd['saved_count'] == 1 and bd['failed_count'] == 1
 
-    # No litres key in any API response or Excel export
+    # Public litres included for all gases; internal _litres/litres_raw/full_level_litres remain stripped
     r_calc = tank_client.post('/api/tanks/calculate', json={'tank_id': t_n2.id, 'reading': 2900})
+    assert r_calc.get_json()['litres'] == pytest.approx(6717.4, abs=0.1)
     r_list = tank_client.get('/api/tanks/active_list?date=2026-11-22')
     for payload in (r1.get_json(), r_next.get_json(), bd, r_calc.get_json(), r_list.get_json()):
-        assert not (_collect_keys(payload) & {'litres', '_litres', 'full_level_litres'})
+        assert not (_collect_keys(payload) & {'_litres', 'litres_raw', 'full_level_litres'})
+    assert r_next.get_json()['reading']['litres'] == pytest.approx(4788.7, abs=0.1)
 
     r_exp = tank_client.get('/admin/tanks/export')
     wb = load_workbook(BytesIO(r_exp.data))
     hdrs = [c.value for c in wb.active[1]]
-    assert not any('litre' in str(h).lower() for h in hdrs)
+    assert 'Quantity (L)' in hdrs
     assert 'Test Flag' in hdrs
 
 
@@ -308,10 +310,13 @@ def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
     rep_all = tank_client.get('/api/admin/tanks/reports?from_date=2026-11-01&to_date=2026-11-30')
     assert rep_all.status_code == 200
     rj = rep_all.get_json()
-    assert not (_collect_keys(rj) & {'litres', '_litres', 'full_level_litres'})
+    assert not (_collect_keys(rj) & {'_litres', 'litres_raw', 'full_level_litres'})
     assert rj['has_period_changes'] is False
     o2_row = [x for x in rj['readings'] if x['tank_name'] == 'Rep-O2'][0]
+    n2_row = [x for x in rj['readings'] if x['tank_name'] == 'Rep-N2'][0]
     assert o2_row['reading_display'] == '3,000 L'
+    assert o2_row['litres'] == pytest.approx(3000.0, abs=0.1)
+    assert n2_row['litres'] == pytest.approx(1654.2, abs=0.1)
     assert o2_row['reading_date_fmt'] == '28 Nov 2026'
 
     rep_oxy = tank_client.get('/api/admin/tanks/reports?from_date=2026-11-01&to_date=2026-11-30&gas=Oxygen')
@@ -353,7 +358,8 @@ def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
     wb_t = load_workbook(BytesIO(exp_t.data))
     rows_t = list(wb_t.active.iter_rows(min_row=2, values_only=True))
     row_30 = [rw for rw in rows_t if rw[0] == '30 Nov 2026'][0]
-    assert row_30[10] == 'Test' and row_30[7] in ('', None)
+    assert row_30[5] == pytest.approx(4000.0, abs=0.1)
+    assert row_30[11] == 'Test' and row_30[8] in ('', None)
 
     # Admin unmarks in 1 click (empty POST with X-Requested-With) -> restored cleanly
     t_off = tank_client.post(

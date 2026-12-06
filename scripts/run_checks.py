@@ -40,7 +40,7 @@ def main():
         ('TR-03', lambda: (
             check_file_contains('app.py', r'to_public_conversion_payload')
             and run_pytest('test_daily_unique_batch_partial_test_flag_roles_and_no_litres')[0],
-            'Snapshot factors stored; zero litres in HTTP JSON or Excel export'
+            'Snapshot factors stored; public litres returned across results and Excel export'
         )),
         ('TR-04', lambda: (
             check_file_contains('services/tank_level_service.py', r'validate_pressure'),

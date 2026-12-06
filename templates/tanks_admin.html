@@ -215,10 +215,11 @@
             <th onclick="sortReportTable(1, 'str')">Tank</th>
             <th onclick="sortReportTable(2, 'num')">Reading</th>
             <th onclick="sortReportTable(3, 'num')">Pressure</th>
-            <th onclick="sortReportTable(4, 'num')">kg</th>
-            <th onclick="sortReportTable(5, 'num')">SM&sup3;</th>
-            <th onclick="sortReportTable(6, 'num')">Change</th>
-            <th onclick="sortReportTable(7, 'str')">Status</th>
+            <th onclick="sortReportTable(4, 'num')">L</th>
+            <th onclick="sortReportTable(5, 'num')">kg</th>
+            <th onclick="sortReportTable(6, 'num')">SM&sup3;</th>
+            <th onclick="sortReportTable(7, 'num')">Change</th>
+            <th onclick="sortReportTable(8, 'str')">Status</th>
             <th></th>
           </tr>
         </thead>
@@ -497,6 +498,7 @@
       const tankCardsHtml = stocks.map(s => {
         const gColor = GAS_COLORS[s.gas] || '#0F6E56';
         const kgTxt = s.latest_kg != null ? `${fmtNum(s.latest_kg, 0)} kg` : 'No readings';
+        const lTxt = s.latest_litres != null ? `${fmtNum(s.latest_litres, 0)} L` : '';
         const pctTxt = s.pct_full != null ? `${fmtNum(s.pct_full, 0)}% full` : '—';
         const barPct = s.pct_full != null ? Math.max(0, Math.min(100, s.pct_full)) : 0;
         const lastTxt = s.last_read_date_fmt ? `read ${esc(s.last_read_date_fmt.slice(0, 6))}` : 'no valid reading';
@@ -507,7 +509,7 @@
             <div class="tk-bar-bg">
               <div class="tk-bar-fill" style="width:${barPct}%; background:${gColor};"></div>
             </div>
-            <div class="tk-stock-meta">${pctTxt} &middot; ${lastTxt}</div>
+            <div class="tk-stock-meta">${lTxt ? `${lTxt} &middot; ` : ''}${pctTxt} &middot; ${lastTxt}</div>
           </div>
         `;
       }).join('');
@@ -580,6 +582,7 @@
           <div class="tk-rcard-grid">
             <div>Reading: <strong>${esc(r.reading_display)}</strong></div>
             <div>Pressure: <strong>${esc(r.pressure_display)}</strong></div>
+            <div>Litres: <strong>${r.litres != null ? fmtNum(r.litres, 1) + ' L' : '—'}</strong></div>
             <div>kg: <strong>${r.kg != null ? fmtNum(r.kg, 1) : '—'}</strong></div>
             <div>SM&sup3;: <strong>${r.sm3 != null ? fmtNum(r.sm3, 1) : '—'}</strong></div>
             <div>Change: <strong>${esc(chgTxt)}</strong></div>
@@ -608,6 +611,7 @@
           </td>
           <td data-val="${r.sort_reading_val}">${esc(r.reading_display)}</td>
           <td data-val="${r.pressure_value != null ? r.pressure_value : -1}">${esc(r.pressure_display)}</td>
+          <td data-val="${r.litres != null ? r.litres : -1}">${r.litres != null ? fmtNum(r.litres, 1) : '—'}</td>
           <td data-val="${r.kg != null ? r.kg : -1}">${r.kg != null ? fmtNum(r.kg, 1) : '—'}</td>
           <td data-val="${r.sm3 != null ? r.sm3 : -1}">${r.sm3 != null ? fmtNum(r.sm3, 1) : '—'}</td>
           <td data-val="${r.change_kg != null ? r.change_kg : 0}">${esc(chgTxt)}</td>

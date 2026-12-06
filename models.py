@@ -664,7 +664,12 @@ class TankLevelReading(TankLevelBase):
     updated_at        = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     def to_public_dict(self):
-        """Public representation — intentionally excludes any litres value."""
+        """Public representation including computed litres, kg, and SM3."""
+        litres_val = (
+            round(float(self.kg) / float(self.kg_per_litre_used), 1)
+            if (self.kg is not None and self.kg_per_litre_used and float(self.kg_per_litre_used) > 0)
+            else None
+        )
         return {
             'id': self.id,
             'tank_id': self.tank_id,
@@ -674,6 +679,7 @@ class TankLevelReading(TankLevelBase):
             'gauge_unit': self.gauge_unit,
             'pressure_value': float(self.pressure_value) if self.pressure_value is not None else None,
             'pressure_unit': self.pressure_unit or 'kg/cm2',
+            'litres': litres_val,
             'kg': round(float(self.kg), 1) if self.kg is not None else None,
             'kg_raw': float(self.kg) if self.kg is not None else None,
             'sm3': round(float(self.sm3), 1) if self.sm3 is not None else None,

@@ -12157,6 +12157,11 @@ def _query_filtered_reports(from_date_str: str = '', to_date_str: str = '', filt
         lr = latest_by_tank.get(t.id)
         full_kg = full_kg_by_tank.get(t.id)
         latest_kg = round(float(lr.kg), 1) if (lr and lr.kg is not None) else None
+        latest_litres = (
+            round(float(lr.kg) / float(lr.kg_per_litre_used), 1)
+            if (lr and lr.kg is not None and lr.kg_per_litre_used and float(lr.kg_per_litre_used) > 0)
+            else None
+        )
         pct_full = (
             round((float(lr.kg) / full_kg) * 100.0, 1)
             if (lr and lr.kg is not None and full_kg and full_kg > 0)
@@ -12167,6 +12172,7 @@ def _query_filtered_reports(from_date_str: str = '', to_date_str: str = '', filt
             'tank_name': t.name,
             'gas': t.gas,
             'is_active': bool(t.is_active),
+            'latest_litres': latest_litres,
             'latest_kg': latest_kg,
             'full_kg': full_kg,
             'pct_full': pct_full,
@@ -12651,7 +12657,7 @@ def admin_tank_reading_toggle_test(reading_id):
 @app.route('/admin/tanks/export', methods=['GET'])
 @admin_required
 def admin_tanks_export_excel():
-    """Excel export of tank readings matching on-screen filters (From, To, Tank, Gas). Intentionally omits litres column."""
+    """Excel export of tank readings matching on-screen filters (From, To, Tank, Gas)."""
     if not tank_tables_installed():
         return _tank_missing_response(is_api=False)
 
@@ -12675,7 +12681,7 @@ def admin_tanks_export_excel():
 
     headers = [
         "Date", "Tank", "Gas", "Reading", "Pressure",
-        "Quantity (kg)", "Quantity (SM3)", "Net Change (kg)",
+        "Quantity (L)", "Quantity (kg)", "Quantity (SM3)", "Net Change (kg)",
         "Days Since Prev", "Status", "Test Flag", "Recorded By", "Notes"
     ]
     ws.append(headers)
@@ -12694,6 +12700,7 @@ def admin_tanks_export_excel():
             r['tank_gas'],
             r['reading_display'],
             r['pressure_display'] if r['pressure_value'] is not None else '',
+            r['litres'] if r.get('litres') is not None else '',
             r['kg'] if r['kg'] is not None else '',
             r['sm3'] if r['sm3'] is not None else '',
             r['change_kg'] if r['change_kg'] is not None else '',
