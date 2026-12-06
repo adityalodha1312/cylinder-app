@@ -630,6 +630,24 @@
   }
   .avatar-btn:active { transform: scale(0.95); }
   .avatar-btn:hover { background: #15624b; }
+  .header-tanks-btn {
+    min-height: 38px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.32);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .header-tanks-btn:hover { background: rgba(255,255,255,0.22); }
   .avatar-dropdown {
     position: absolute;
     top: calc(100% + 8px);
@@ -984,7 +1002,11 @@
         <span></span><span></span><span></span>
       </button>
     {% elif user %}
-      <!-- Worker / Driver simple avatar -->
+      <!-- Worker / Driver quick Tank Entry + simple avatar -->
+      <a href="/tanks/entry" class="header-tanks-btn" title="Daily Tank Entry">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="4"/><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="14" x2="20" y2="14"/></svg>
+        <span>Tank Entry</span>
+      </a>
       <div class="global-avatar-wrapper">
         <button class="avatar-btn" id="avatarBtn" onclick="toggleAvatarMenu(event)" aria-label="User Menu">{{ user.username[0].upper() if user and user.username else 'U' }}</button>
         <div class="avatar-dropdown" id="avatarDropdown">
@@ -992,6 +1014,7 @@
             <div class="av-name">{{ user.username if user else 'User' }}</div>
             <div class="av-role">{{ user.role | capitalize if user and user.role else 'Worker' }}</div>
           </div>
+          <a href="/tanks/entry" class="av-item">🛢️ Daily Tank Entry</a>
           <a href="/logout" onclick="sessionStorage.removeItem('party_info_seen');" class="av-item logout">🚪 Sign Out</a>
         </div>
       </div>

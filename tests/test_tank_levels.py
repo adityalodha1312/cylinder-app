@@ -388,4 +388,18 @@ def test_admin_tanks_hub_three_tabs_and_default_daily_entry(tank_client):
         sess['user'] = {'username': 'drv1', 'role': 'driver', 'name': 'Driver'}
     r_worker = tank_client.get('/tanks/entry')
     assert r_worker.status_code == 200
-    assert 'No tanks set up yet' in r_worker.get_data(as_text=True)
+    worker_html = r_worker.get_data(as_text=True)
+    assert 'No tanks set up yet' in worker_html
+    assert 'id="te-keypad"' in worker_html
+    assert 'href="/scan"' in worker_html
+    # Driver scan page shows Tank Entry link
+    with tank_client.application.test_request_context('/scan'):
+        from flask import render_template
+        scan_html = render_template(
+            'scan.html',
+            user={'username': 'drv1', 'role': 'driver', 'name': 'Driver'},
+            customers=[], fill_required=True, gas_types=[]
+        )
+        assert 'href="/tanks/entry"' in scan_html
+        assert 'Tank Entry' in scan_html
+        assert 'Daily Tank Entry' in scan_html
